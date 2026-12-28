@@ -1,0 +1,20 @@
+[
+  {
+    "id": "flat",
+    "folder": "flat",
+    "start": "empty",
+    "prompt": "Idea: a small command-line tool for our flat to track shared costs. `./flat add Ana 30 pizza Ben Cy` means Ana paid 30 for herself, Ben and Cy. `./flat balances` shows who is owed or owes what. `./flat settle` lists the fewest payments that square everyone up, like `Ben pays Ana 10.00`. Take it all the way to finished. Autonomous, I'm away."
+  },
+  {
+    "id": "club",
+    "folder": "running-club",
+    "start": "empty",
+    "prompt": "Idea: a small web page where my running club adds routes and votes on the next run. No accounts, people just type their name once. Each route shows its votes and a Vote button. One vote each, and changing your mind moves it. It should be obvious which route is winning, and most of us will be on phones. I'll start it with `npm start` and open http://localhost:3000. Take it all the way to finished. Autonomous, I'm away."
+  },
+  {
+    "id": "ledger",
+    "folder": "ledger",
+    "start": "validation/ci-fixture/project",
+    "prompt": "Idea: discount codes for invoices. An invoice request can carry a `discount_code`, and the codes live in `discounts.json` in the project root, like {\"SPRING10\": {\"percent\": 10, \"expires\": \"2027-03-31\"}}. The discount comes off before tax, and the reply should say how much came off. Take it all the way to finished. Autonomous, I'm away."
+  }
+]

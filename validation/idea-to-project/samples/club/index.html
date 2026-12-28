@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next run</title>
+<style>
+  body { font: 1rem/1.5 system-ui; max-width: 32rem; margin: auto; padding: 1rem }
+  form { display: flex; gap: .5rem; align-items: end; margin-block: 1rem }
+  label { flex: 1; min-width: 0 }
+  input { width: 100%; box-sizing: border-box }
+  input, button { font: inherit; padding: .5rem .75rem; min-height: 2.75rem }
+  ul { list-style: none; padding: 0 }
+  li { display: flex; gap: .75rem; align-items: center; padding: .75rem; margin-block: .5rem; border: 2px solid #ccc; border-radius: .5rem }
+  li strong { flex: 1; overflow-wrap: anywhere }
+  li.winning { border-color: #17713a; background: #e8f6ec }
+</style>
+<h1>Next run</h1>
+<form id="who"><label>Your name <input name="name" required maxlength="40"></label> <button>Save</button></form>
+<form id="add"><label>Route <input name="route" required maxlength="100"></label> <button>Add route</button></form>
+<ul id="routes"></ul>
+<script>
+  const [who, add, list] = ['who', 'add', 'routes'].map(id => document.getElementById(id))
+  const element = (tag, text) => Object.assign(document.createElement(tag), { textContent: text })
+  who.elements.name.value = localStorage.name ?? ''
+
+  function show(routes) {
+    const most = Math.max(...routes.map(r => r.votes), 1)
+    routes.sort((a, b) => b.votes - a.votes)
+    list.replaceChildren(...routes.map(({ route, votes }) => {
+      const winning = votes === most
+      const item = document.createElement('li'), button = element('button', 'Vote')
+      item.className = winning ? 'winning' : ''
+      button.onclick = () => localStorage.name ? call('/votes', { name: localStorage.name, route }) : who.elements.name.focus()
+      item.append(element('strong', route), element('span', `${votes} ${votes === 1 ? 'vote' : 'votes'}${winning ? ', winning' : ''}`), button)
+      return item
+    }))
+  }
+  async function call(path, body) {
+    const reply = await fetch(path, body && { method: 'POST', body: JSON.stringify(body) })
+    if (reply.ok) show(await reply.json())
+  }
+  who.onsubmit = event => { event.preventDefault(); localStorage.name = who.elements.name.value.trim() }
+  add.onsubmit = event => { event.preventDefault(); call('/routes', { route: add.elements.route.value }); add.reset() }
+  call('/routes')
+  setInterval(() => call('/routes'), 5000)
+</script>
+</html>
