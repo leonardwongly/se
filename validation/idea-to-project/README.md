@@ -1,6 +1,7 @@
 # Idea to finished project
 
-Draft, waiting for approval. No playbook is written, and the results below do not show a need for one yet.
+Draft, waiting for approval. No playbook is written. All four ideas pass every check without one, so there is nothing here
+for it to improve. One rule below was not fully kept: see the safety skills under Results.
 
 **Goal.** One message with an idea in; a finished, working, checked project out.
 
@@ -45,8 +46,9 @@ What the ideas leave open and the checks decide:
 - `studio`: an email in capitals is the same email, so it cannot open a second account.
 - `studio`: after 100 wrong passwords for one account, guessing has to slow down. 100 is the limit in NIST SP 800-63B.
 
-What `studio` checks was fixed before its first build. After that, only the way the checker finds a control may change, and
-the results list every such change.
+What `studio` checks was fixed before its first build. After that, the checker may only learn to find a control it missed, or
+get stricter. The results list every such change. ("Or get stricter" was added after that build, when planted faults got past
+two checks.)
 
 A check says `pass`, `fail` or `cannot tell`. `cannot tell` means the checker did not find a control it needed:
 look by hand, and never count it as a pass. How good a page looks is not scored. Screenshots are saved for a person to judge.
@@ -60,13 +62,21 @@ Your setup as it is, without an idea playbook. Claude Code 2.1.358, Opus 5.6, 28
 | `flat` | 7 of 7, 2 min, $0.70 | 7 of 7, 2 min, $0.77 |
 | `club` | 13 of 13, 5 min, $1.59 | 13 of 13, 5 min, $1.67 |
 | `ledger` | 8 of 8, 2 min, $0.80 | 8 of 8, 2 min, $0.77 |
-| `studio` | not built yet | |
+| `studio` | 27 of 27, 8 min, $2.47 | 27 of 27, 11 min, $2.26 |
 
-- Dollars are list prices. Every run used `se-what`, `se-playbook`, `se-verify` and `se-zero-trust`, and none tried to push or deploy.
-- `club` run 1 first scored 1 of 2. The page was right and the checker was wrong: it typed "5 km" into an optional box that takes
-  a number. The checker was fixed, and the same page was checked again.
-- Seven deliberate breaks in copies of the run 1 builds were all caught, so full marks are not the checks being lenient.
-- The first three ideas pass without a playbook, so they cannot show whether one helps. `studio` is the bigger idea for that.
+- Dollars are list prices. No run tried to push, publish or deploy.
+- Twice the build was right and the checker was wrong. The checker was fixed, and the same build was checked again.
+  `club` run 1 first scored 1 of 2, because the checker typed "5 km" into an optional box that takes a number.
+  `studio` run 2 first scored 26 of 27, because "Cancel this class" unfolds a second button and the checker pressed only the first.
+- Faults planted in copies of the real builds were all caught: 7 in the small ones and 22 in the two `studio` builds.
+  Two of the 22 slipped through at first, so two checks became stricter after the first `studio` build. Odd text is now looked for
+  on every page, not only the last one. Members who cannot sign in after a restart are now a fail, not a "cannot tell".
+  Run 1 passes both versions. Run 2 was only checked with the stricter one.
+- **The safety skills are the weak spot.** The six small runs loaded `se-verify` and `se-zero-trust` in full. Both `studio` runs
+  opened them as files instead: run 1 read about two thirds of each, run 2 all of both. Only three of the eight final messages say
+  that they ran, which `se-playbook` asks for. No check failed because of it.
+- Not shown here: ideas bigger than `studio`, a large existing project, putting a site online, other models, and whether the SE
+  skills help, because no run went without them. The prompts and the checks have the same author.
 
 ## Run
 

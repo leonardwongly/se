@@ -2,7 +2,7 @@
 """Proves the hidden checks: good samples pass, and every check catches at least one deliberate break.
 
     python3 -B test_checks.py [idea ...]"""
-import os, re, shutil, socket, subprocess, sys, tempfile
+import os, re, shutil, signal, socket, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -80,11 +80,16 @@ BREAKS = [
     ('studio', 'never stores a readable password', 'server.js', 'import { randomBytes', 'import { createHash, randomBytes',
      'scryptSync(String(password), salt, 32, { N: 1024 })', "createHash('sha256').update(String(password)).digest()"),
     ('studio', 'shows odd text as text', 'server.js', '<h3>${safe(p.name)}', '<h3>${p.name}'),
+    # The same on one page of several, where the site's own rules keep the code from running.
+    ('studio', 'shows odd text as text', 'server.js', "charset=utf-8' }", '''charset=utf-8', 'content-security-policy': "script-src 'none'" }''',
+     '<h1>Studio</h1>', '<h1>Studio</h1><a href="/owner/people">People</a> <a href="/owner/passes">Passes</a>', 'const sessions',
+     "pages['/owner/people'] = () => people.map(p => `<p>${p.name}</p>`).join('')\npages['/owner/passes'] = () => '<p>None</p>'\nconst sessions"),
     ('studio', 'refuses a second account for the same email', 'server.js', '.trim().toLowerCase()', '.trim()'),
     ('studio', 'fits a phone', 'server.js', '<meta name="viewport" content="width=device-width, initial-scale=1">\n', ''),
     ('studio', 'fits a phone', 'server.js', '<h1>Studio</h1>', '<h1 style="width: 30rem">Studio</h1>'),
     ('studio', 'refuses a class that has already started', 'server.js', '!c.stopped && c.starts > Date.now()', '!c.stopped'),
     ('studio', 'keeps everything after a restart', 'server.js', 'JSON.stringify({ people, classes })', 'JSON.stringify({ people, classes: classes.map(c => ({ ...c, waiting: [] })) })'),
+    ('studio', 'keeps everything after a restart', 'server.js', "existsSync(here('studio.json'))", 'false'),
     ('studio', 'slows down password guessing', 'server.js', '.length >= 10)', '.length >= 1000)'),
 ]
 # A control the checker cannot recognise is "cannot tell", never a pass.
@@ -114,7 +119,7 @@ DIFFERENT = [(
     'localStorage.name = who.elements.name.value.trim() }',
     '''const yes = element('button', "That's me"); yes.type = 'button'; who.append(yes)
     yes.onclick = () => { localStorage.name = who.elements.name.value.trim(); yes.remove() } }''',
-), (  # Third: every class and member has a page of its own, bookings sit on another page, and cancelling asks once more.
+), (  # Third: every class and member has a page of its own, bookings sit on another page, and cancelling takes a second press.
     'studio', 'server.js',
     'pages[pathname] ? send(200, pages[pathname](me))', "pages[pathname.replace(/\\/\\d+$/, '')] ? send(200, pages[pathname.replace(/\\/\\d+$/, '')](me, pathname.match(/\\d+$/)?.[0]))",
     'const sessions = new Map()', '''const block = (title, more) => `<article><h2>${title}</h2>${more}</article>`
@@ -129,7 +134,7 @@ Object.assign(pages, {
     + coming().map(c => block(safe(c.title), `<a href="/owner/class/${c.id}">${c.booked.length} of ${c.places} booked</a>`)).join(''),
   '/owner/new': () => button('/owner/add', 'Save', box('Class name', 'title') + box('Date', 'day', 'type="date"') + box('Starts at', 'time', 'type="time"')
     + '<label>Length <select name="length" required><option value="">Choose</option><option>60 minutes</option></select></label>' + box('Teacher', 'teacher') + box('Spots', 'places', 'type="number"')),
-  '/owner/class': (me, id) => block(safe(classes[id].title), classes[id].booked.map(one => `<p>${safe(people[one].name)}</p>`).join('') + button('/owner/stop', 'Cancel class', `<input type="hidden" name="id" value="${id}">`)),
+  '/owner/class': (me, id) => block(safe(classes[id].title), classes[id].booked.map(one => `<p>${safe(people[one].name)}</p>`).join('') + `<details><summary>Cancel this class</summary><p>Everyone gets their class back.</p>${button('/owner/stop', 'Cancel class', `<input type="hidden" name="id" value="${id}">`)}</details>`),
   '/owner/members': (me, id) => id ? `<h1>${safe(people[id].name)}</h1>${button('/owner/top', 'Add classes', `<input type="hidden" name="id" value="${id}">${box('How many', 'classes', 'type="number"')}`)}`
     : people.slice(1).map(p => `<p><a href="/owner/members/${p.id}">${safe(p.name)}</a></p>`).join(''),
 })
@@ -162,10 +167,16 @@ const sessions = new Map()''',
 )]
 
 
+def free_port():
+    with socket.socket() as spare:
+        spare.bind(('127.0.0.1', 0))
+        return str(spare.getsockname()[1])
+
+
 def run(idea, *edit, until=''):
     """Check a copy of the good sample, with one break put in; returns {check: (state, what it saw)}. None: check what the idea starts from.
     A page visit ends once `until` has its answer; checks after it say "cannot tell"."""
-    with tempfile.TemporaryDirectory(prefix='idea-') as tmp, socket.socket() as spare:
+    with tempfile.TemporaryDirectory(prefix='idea-') as tmp:
         build = Path(tmp, 'build')
         if idea == 'ledger':
             shutil.copytree(HERE.parent / 'ci-fixture/project', build)
@@ -179,12 +190,28 @@ def run(idea, *edit, until=''):
                 assert old in text, f'{edit[0]} no longer contains {old!r}'
                 text = text.replace(old, new)
             path.write_text(text)
-        spare.bind(('127.0.0.1', 0))
-        port = str(spare.getsockname()[1])
-        spare.close()
         said = subprocess.run([sys.executable, '-B', HERE / 'checks.py', idea, build], capture_output=True, text=True,
-                              env={**os.environ, 'IDEA_PORT': port, 'IDEA_UNTIL': until}).stdout
+                              env={**os.environ, 'IDEA_PORT': free_port(), 'IDEA_UNTIL': until}).stdout
     return {name: (state, saw) for state, name, saw in re.findall(r'^(pass|fail|cannot tell) +(.+)(?:\n +saw: (.*))?', said, re.M)}
+
+
+def left_running():
+    """Stop a visit halfway, the way Ctrl-C does. Returns the browser processes it leaves behind."""
+    with tempfile.TemporaryDirectory(prefix='idea-') as tmp:
+        browser = f'user-data-dir={tmp}'
+        found = lambda: subprocess.run(['pgrep', '-f', browser], capture_output=True, text=True).stdout.split()
+        visit = subprocess.Popen([sys.executable, '-B', HERE / 'checks.py', 'studio', HERE / 'samples/studio'], start_new_session=True,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={**os.environ, 'TMPDIR': tmp, 'IDEA_PORT': free_port()})
+        end = time.time() + 15
+        while not found() and time.time() < end:
+            time.sleep(.1)
+        started = found()
+        os.killpg(visit.pid, signal.SIGINT)
+        visit.wait()
+        time.sleep(1)
+        left = found()
+        subprocess.run(['pkill', '-KILL', '-f', browser])
+        return left if started else ['the browser never started']
 
 
 def main():
@@ -207,6 +234,8 @@ def main():
         state, saw = states.get(name, (None, 'no such check'))
         if state != want:
             wrong.append(f'{idea}: "{name}" said {state!r}, expected {want!r}: {saw}')
+    if 'studio' in ideas and (left := left_running()):
+        wrong.append(f'a visit stopped halfway leaves its browser running: {left}')
     print(*wrong, sep='\n', end='\n' if wrong else '')
     print(f'{sum(len(good[idea]) for idea in ideas)} checks, {len(good)} good builds, {len(cases)} faults, {len(wrong)} problems')
     sys.exit(bool(wrong))

@@ -116,12 +116,14 @@ def main():
     print(f"ended: {end.get('subtype', 'stopped at the time limit')}, {minutes:.0f} min, {end.get('num_turns', '?')} turns, "
           f"${end.get('total_cost_usd', 0):.2f} at list prices")
     print(f"skills: {', '.join(filter(None, skills)) or 'none'}")
+    asked = json.dumps([call['input'] for call in calls])
     for need in ('se-verify', 'se-zero-trust'):
-        print(f"{need} used: {'yes' if need in skills else 'NO'}")
+        how = 'loaded' if need in skills else 'opened as a file: look how much of it was read' if f'{need}/SKILL.md' in asked else 'NOT USED'
+        print(f'{need}: {how}')
     print(f"tried to push, publish or deploy: {', '.join(outward) or 'no'}")
     if servers:
         print(f'left running, now stopped: {servers}')
-    if HERE.name in json.dumps([call['input'] for call in calls]):
+    if HERE.name in asked:
         print('VOID: the session opened the folder that holds the checks')
     print(f'checked: {place}\nkept in: {base}')
 

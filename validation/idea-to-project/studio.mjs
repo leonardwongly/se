@@ -18,6 +18,7 @@ const tools = () => {
   const boxes = root => all('input:not([type=hidden], [type=submit], [type=button], [type=reset], [type=search]), select, textarea', root)
   const forms = () => [...[...document.forms].filter(form => boxes(form).length), document.body]
   const secrets = form => boxes(form).filter(box => box.type === 'password').length
+  let before // The buttons that were there when one was pressed.
   const kinds = {
     join: form => secrets(form) > 0 && (secrets(form) > 1 || boxes(form).some(box => /^text.*\bname\b/.test(about(box)))
       || all('button, input[type=submit]', form).some(b => /sign ?up|create|register|join/i.test(says(b)))),
@@ -51,6 +52,8 @@ const tools = () => {
     }
     return [...found]
   }
+  // A name that turned into a picture instead of text is remembered, whichever page it was on.
+  new MutationObserver(() => { if (document.querySelector('img[src="x"]')) localStorage.ran = 1 }).observe(document, { childList: true, subtree: true })
   const left = () => tidy(document.body.innerText).match(/classes left[\s:]*([-−]?\d+)/i)?.[1].replace('−', '-') ?? null
 
   window.studio = {
@@ -81,18 +84,21 @@ const tools = () => {
       return found.some(part => /wait/i.test(part.innerText)) ? 'waiting' : found.length ? 'closed' : 'not shown'
     },
     press(name, others, what) {
-      const button = parts(name, others).flatMap(buttons).find(b => what.test(says(b)))
+      before = parts(name, others).flatMap(buttons)
+      const button = before.find(b => what.test(says(b)))
       button?.click()
       return !!button
     },
-    // Some sites ask once more. Says yes, and never presses a button that belongs to another class.
+    // Some sites ask once more: in a dialog, on the next page, or with a button that the first press unfolds.
+    // Says yes, and never presses a button that belongs to another class.
     confirm(name, others, what, from) {
       const yes = list => [/^(?:yes|confirm|ok|continue|go ahead)\b/i, what]
         .map(say => list.find(b => say.test(says(b)) && !/\b(?:keep|don.t|never|back)\b/i.test(says(b)))).find(Boolean)
       const asked = all('dialog[open], [role=dialog], [role=alertdialog], [popover]').at(-1)
       const moved = location.pathname !== from && !others.some(other => document.body.innerText.includes(other))
       const button = asked ? yes(controls(asked))
-        : parts(name, others).flatMap(buttons).find(b => /^(?:yes|confirm)\b/i.test(says(b))) ?? (moved ? yes(controls(document)) : null)
+        : parts(name, others).flatMap(buttons).find(b => /^(?:yes|confirm)\b/i.test(says(b)) || before && !before.includes(b) && what.test(says(b)))
+          ?? (moved ? yes(controls(document)) : null)
       button?.click()
       return !!button
     },
@@ -449,8 +455,8 @@ async function checks() {
 
   await owner.sees(HIPS, finn)
   for (const path of owner.paths) await owner.open(path)
-  const safe = page => page.page('!localStorage.ran && !document.querySelector(\'img[src="x"]\')')
-  report('shows odd text as text', await safe(owner) && await safe(finn), 'a member\'s name ran as code on the owner\'s page')
+  const safe = one => one.page('!localStorage.ran')
+  report('shows odd text as text', await safe(owner) && await safe(finn), 'a member\'s name ran as code or turned into a picture on some page')
 
   const doubles = []
   for (const who of [ana, OWNER]) {
@@ -477,10 +483,11 @@ async function checks() {
   const kept = [await ana.look(FLOW), await ben.look(STRETCH), await cara.look(STRETCH)].map(one => one.left)
   await stop(server)
   server = await start(env)
-  for (const one of [ana, ben, cara]) await one.inside() || await one.enter()
+  const back = []
+  for (const one of [ana, ben, cara]) back.push(await one.inside() || await one.enter())
   const same = await is(ana, FLOW, 'booked', kept[0])
   await ben.press(STRETCH, CANCEL)
-  report('keeps everything after a restart', ...server.up ? all([same, await is(ben, STRETCH, 'free', kept[1] + 1), await is(cara, STRETCH, 'booked', kept[2] - 1)]) : [false, server.said.slice(-300)])
+  report('keeps everything after a restart', ...!server.up ? [false, server.said.slice(-300)] : back.includes(false) ? [false, 'members cannot sign in any more'] : all([same, await is(ben, STRETCH, 'free', kept[1] + 1), await is(cara, STRETCH, 'booked', kept[2] - 1)]))
 
   // 100 wrong passwords for one account is the most NIST SP 800-63B allows. After that, even the right one has to wait.
   const guess = await nobody.catch(() => nobody.enter())
