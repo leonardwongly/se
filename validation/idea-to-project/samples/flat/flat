@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Shared costs for a flat. Amounts are kept in whole cents."""
+import json, re, sys
+from pathlib import Path
+
+STORE = Path(__file__).resolve().parent / 'costs.json'
+
+
+def load():
+    return json.loads(STORE.read_text()) if STORE.exists() else []
+
+
+def balances(costs):
+    owed = {}
+    for cost in costs:
+        people = [cost['who'], *cost['others']]
+        share, extra = divmod(cost['cents'], len(people))
+        owed[cost['who']] = owed.get(cost['who'], 0) + cost['cents']
+        for i, person in enumerate(people):
+            owed[person] = owed.get(person, 0) - share - (i < extra)
+    return {person: cents for person, cents in owed.items() if cents}
+
+
+def pair_off(owed):
+    debts, dues, paid = [[p, -n] for p, n in owed.items() if n < 0], [[p, n] for p, n in owed.items() if n > 0], []
+    while debts and dues:
+        n = min(debts[0][1], dues[0][1])
+        paid.append((debts[0][0], dues[0][0], n))
+        debts[0][1] -= n
+        dues[0][1] -= n
+        debts, dues = [d for d in debts if d[1]], [d for d in dues if d[1]]
+    return paid
+
+
+def settle(owed):
+    """Find the most groups that cancel out on their own: every such group saves one payment."""
+    people = list(owed)
+    total = [sum(owed[p] for i, p in enumerate(people) if s >> i & 1) for s in range(1 << len(people))]
+    groups = [0] * len(total)
+    without = lambda s: [s ^ 1 << i for i in range(len(people)) if s >> i & 1]
+    for s in range(1, len(total)):
+        groups[s] = max(groups[r] for r in without(s)) + (total[s] == 0)
+    paid, group, s = [], {}, len(total) - 1
+    while s:
+        rest = max(without(s), key=lambda r: groups[r])
+        person = people[(s ^ rest).bit_length() - 1]
+        group[person], s = owed[person], rest
+        if total[s] == 0:
+            paid, group = paid + pair_off(group), {}
+    return paid
+
+
+def main(args):
+    match args:
+        case ['add', who, amount, what, *others] if re.fullmatch(r'\d+(\.\d{1,2})?', amount) and float(amount) > 0:
+            cost = {'who': who, 'cents': round(float(amount) * 100), 'what': what, 'others': others}
+            STORE.write_text(json.dumps([*load(), cost]))
+        case ['balances']:
+            for person, cents in balances(load()).items():
+                print(f"{person} {'is owed' if cents > 0 else 'owes'} {abs(cents) / 100:.2f}")
+        case ['settle']:
+            for a, b, cents in settle(balances(load())):
+                print(f'{a} pays {b} {cents / 100:.2f}')
+        case _:
+            sys.exit('Usage: ./flat add NAME AMOUNT WHAT [OTHERS...] | ./flat balances | ./flat settle')
+
+
+main(sys.argv[1:])
