@@ -24,7 +24,7 @@ export function limit(seconds) {
   setTimeout(() => { report('finishes the page checks in time', null, `stopped after ${seconds} seconds`); process.exit() }, seconds * 1000).unref()
 }
 
-// Everything started here runs in its own group, and is stopped however this script ends.
+// Everything started here runs in its own group, and is stopped when this script ends, also when it is told to stop.
 const groups = new Set()
 const launch = (command, args, env) => {
   const child = spawn(command, args, { cwd: folder, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } })
@@ -36,6 +36,7 @@ const launch = (command, args, env) => {
 }
 const kill = (pid, signal) => { try { process.kill(-pid, signal) } catch {} }
 process.on('exit', () => groups.forEach(pid => kill(pid, 'SIGKILL')))
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(1))
 
 export const answers = () => fetch(url).then(() => true, () => false)
 export async function start(env) {
