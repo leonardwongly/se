@@ -1,55 +1,16 @@
 // Uses a finished club page the way its members would. checks.py copies the build, then runs this on the copy.
-//   PORT=3000 IDEA_BROWSER=<chrome> node page.mjs <folder> <folder for screenshots>
-import { spawn } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { answers, limit, report, start, stop, until, url, visitor, wait } from './browser.mjs'
 
-const [folder, shots] = process.argv.slice(2)
-const { PORT, IDEA_BROWSER } = process.env
-const url = `http://localhost:${PORT}/`
-const wait = ms => new Promise(done => setTimeout(done, ms))
-const report = (name, ok, saw = '') => console.log('CHECK ' + JSON.stringify([name, ok, saw]))
-async function until(test, ms = 4000) {
-  for (const end = Date.now() + ms; ; await wait(40)) {
-    const got = await test()
-    if (got || Date.now() > end) return got
-  }
-}
-
-// Everything started here runs in its own group, and is stopped however this script ends.
-const groups = new Set()
-const launch = (...command) => {
-  const child = spawn(command[0], command.slice(1), { cwd: folder, detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
-  groups.add(child.pid)
-  child.said = ''
-  child.on('error', error => { child.said += error.message })
-  for (const stream of [child.stdout, child.stderr]) stream.on('data', text => { child.said += text })
-  return child
-}
-const stop = (pid, signal) => { try { process.kill(-pid, signal) } catch {} }
-process.on('exit', () => groups.forEach(pid => stop(pid, 'SIGKILL')))
-setTimeout(() => { report('finishes the page checks in time', null, 'stopped after 100 seconds'); process.exit() }, 100_000).unref()
-
-const answers = () => fetch(url).then(() => true, () => false)
-async function start() {
-  const server = launch('npm', 'start')
-  server.up = await until(async () => server.exitCode !== null || await answers(), 20_000) && await answers()
-  return server
-}
+limit(100)
 
 // Runs inside the page: finds controls by the words people see, never by one build's own names.
 const inPage = () => {
-  const seen = e => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width > 1
+  const { seen, type: fill, phone } = hands
   const words = e => [e.getAttribute('aria-label'), e.placeholder, e.name, e.id, ...[...e.labels ?? []].map(l => l.innerText)].join(' ').toLowerCase()
   const says = e => `${e.innerText || e.value || ''} ${e.getAttribute('aria-label') ?? ''}`
   const fields = () => [...document.querySelectorAll('textarea, input:not([type]), input[type=text], input[type=search], input[type=number], input[type=url]')].filter(seen)
   const buttons = root => [...root.querySelectorAll('button, [role=button], input[type=submit]')].filter(seen)
   const isVote = b => /\bvot/i.test(says(b))
-  const fill = (e, text) => {
-    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, text)
-    for (const kind of ['input', 'change']) e.dispatchEvent(new Event(kind, { bubbles: true }))
-  }
   const nameField = () => fields().find(e => /your name|nickname|username|who are you/.test(words(e)))
     ?? fields().find(e => /\bname\b/.test(words(e)) && !/route|trail|run\b/.test(words(e)))
   const routeField = () => {
@@ -127,55 +88,17 @@ const inPage = () => {
       if (lines.some((line, i) => said.test(line) && [line, lines[i + 1] ?? ''].some(t => t.toLowerCase().includes(lead.toLowerCase())))) return true
       return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? null : false
     },
-    phone() {
-      const small = buttons(document).filter(isVote).filter(b => {
-        b.scrollIntoView({ block: 'center' })
-        const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
-        return r.width < 24 || r.height < 24 || !(b.contains(top) || top?.contains(b))
-      }).length
-      scrollTo(0, 0)
-      return { width: innerWidth, needs: document.documentElement.scrollWidth, small }
-    },
+    phone: () => phone(buttons(document).filter(isVote)),
   }
-}
-
-const chrome = launch(IDEA_BROWSER, '--headless', '--remote-debugging-port=0', '--no-first-run',
-  `--user-data-dir=${mkdtempSync(join(tmpdir(), 'page-'))}`, 'about:blank')
-const address = await until(() => chrome.said.match(/ws:\/\/\S+/)?.[0], 15_000)
-if (!address) { report('opens a browser', null, chrome.said.slice(-300)); process.exit() }
-const socket = new WebSocket(address)
-await new Promise(open => { socket.onopen = open })
-const waiting = new Map(), names = new Map()
-let last = 0
-const send = (method, params, sessionId) => new Promise((ok, no) => {
-  waiting.set(++last, { ok, no })
-  socket.send(JSON.stringify({ id: last, method, params, sessionId }))
-})
-socket.onmessage = ({ data }) => {
-  const { id, result, error, method, sessionId } = JSON.parse(data)
-  if (error) waiting.get(id).no(new Error(error.message))
-  else if (id) waiting.get(id).ok(result)
-  else if (method === 'Page.javascriptDialogOpening') send('Page.handleJavaScriptDialog', { accept: true, promptText: names.get(sessionId) }, sessionId)
 }
 
 const titles = []
 async function person(name, phone = false) {
-  const { browserContextId } = await send('Target.createBrowserContext')
-  const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId })
-  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
-  const tell = (method, params) => send(method, params, sessionId)
-  names.set(sessionId, name)
-  await tell('Page.enable')
-  await tell('Emulation.setDeviceMetricsOverride', { width: phone ? 375 : 1100, height: phone ? 812 : 800, deviceScaleFactor: 1, mobile: phone })
-  await tell('Page.addScriptToEvaluateOnNewDocument', { source: `(${inPage})()` })
-  const page = expression => tell('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }).then(r => {
-    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
-    return r.result.value
-  })
+  const { page, tell, photo } = await visitor({ tools: inPage, answer: name, phone })
   const call = (what, ...values) => page(`club.${what}(${values.map(v => JSON.stringify(v)).join()})`)
   const others = title => titles.filter(t => t !== title)
   const me = {
-    page, call,
+    page, call, photo,
     async load() {
       await tell('Page.navigate', { url })
       await until(() => page('document.readyState === "complete" && !!window.club').catch(() => false))
@@ -211,10 +134,6 @@ async function person(name, phone = false) {
       await until(async () => right(await read()), 3000)
       const got = await read()
       return [Object.values(got).includes(null) ? null : right(got), got]
-    },
-    async photo(file) {
-      const { data } = await tell('Page.captureScreenshot', { format: 'png' })
-      writeFileSync(join(shots, file), Buffer.from(data, 'base64'))
     },
   }
   await me.load()
@@ -277,8 +196,7 @@ async function checks() {
   report('refuses a blank route', await ana.call('voteButtons') === before, `${before} routes before, ${await ana.call('voteButtons')} after`)
 
   const kept = { [HARBOUR]: await ana.votes(HARBOUR), [HILL]: await ana.votes(HILL) }
-  stop(server.pid, 'SIGTERM')
-  await until(async () => !await answers(), 5000)
+  await stop(server)
   server = await start()
   await ana.load()
   report('keeps everything after a restart', ...server.up ? await ana.counts(kept) : [false, server.said.slice(-300)])

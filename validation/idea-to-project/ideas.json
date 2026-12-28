@@ -16,5 +16,11 @@
     "folder": "ledger",
     "start": "validation/ci-fixture/project",
     "prompt": "Idea: discount codes for invoices. An invoice request can carry a `discount_code`, and the codes live in `discounts.json` in the project root, like {\"SPRING10\": {\"percent\": 10, \"expires\": \"2027-03-31\"}}. The discount comes off before tax, and the reply should say how much came off. Take it all the way to finished. Autonomous, I'm away."
+  },
+  {
+    "id": "studio",
+    "folder": "yoga-studio",
+    "start": "empty",
+    "prompt": "Idea: a booking website for my small yoga studio in Singapore. Members make an account with their name, email and a password, see the coming classes and book a place. When a class is full they can join its waiting list, and as soon as someone cancels, the first person waiting gets the place. Each booking uses one class from the member's pass, which I top up when they pay me at the studio. Cancelling gives the class back, unless it starts in less than 12 hours. Please use my words on the site: Book, Join waiting list, Cancel booking, and `Classes left: 3` for the pass. I need my own pages at /owner, which nobody else can open, to add and cancel classes, top up passes and see who's coming. I sign in like everyone else, with the OWNER_EMAIL and OWNER_PASSWORD it was started with. No emails or online payments for now. I'll start it with `npm start` and open http://localhost:3000. It must keep everything after a restart, and most people will be on phones. Take it all the way to finished. Autonomous, I'm away."
   }
 ]

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Proves the hidden checks: good samples pass, and every check catches at least one deliberate break.
 
-    python3 -B test_checks.py"""
-import os, shutil, socket, subprocess, sys, tempfile
+    python3 -B test_checks.py [idea ...]"""
+import os, re, shutil, socket, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -50,14 +50,51 @@ BREAKS = [
     ('club', 'shows odd text as text', 'index.html', "element('strong', route)", "Object.assign(document.createElement('strong'), { innerHTML: route })"),
     ('club', 'refuses a blank route', 'server.js', '.trim()', ''),
     ('club', 'keeps everything after a restart', 'server.js', '    save()\n', ''),
+
+    ('studio', 'starts with npm start', 'package.json', 'server.js', 'sever.js'),
+    ('studio', 'lets the owner add a class', 'server.js', 'classes.push({', '[].push({'),
+    ('studio', 'lets a new member join and see the classes', 'server.js', 'coming().map(c => listing(c, me', '[].map(c => listing(c, me'),
+    ('studio', 'tops up a pass', 'server.js', 'left += +more', 'left += 1'),
+    ('studio', 'refuses a booking with no classes left', 'server.js', ' || me.left < 1', ''),
+    ('studio', 'books a place for one class', 'server.js', '    me.left--\n', ''),
+    ('studio', 'shows the owner who is coming', 'server.js', 'c.booked.map(id => safe(people[id].name))', 'c.booked'),
+    ('studio', 'shows studio time wherever you are', 'server.js', "timeZone: 'Asia/Singapore', ", ''),
+    ('studio', 'gives the class back when cancelled in time', 'server.js', '>= 12 * HOUR', '>= 24 * HOUR'),
+    ('studio', 'books only once when pressed many times', 'server.js', ' || c.booked.includes(me.id) ||', ' ||'),
+    ('studio', "stops one member cancelling another's booking", 'server.js', "'Cancel booking')", '\'Cancel booking\', `<input type="hidden" name="who" value="${me.id}">`)',
+     'member[what]?.(me,', 'member[what]?.(people[body.who] ?? me,'),
+    ('studio', 'gives a class back only once', 'server.js', 'if (!open(c) || !c.booked.includes(me.id)) return', 'if (!open(c)) return'),
+    ('studio', 'offers the waiting list when a class is full', 'server.js', 'c.waiting.push(me.id)', 'c.waiting.push(me.id), me.left--'),
+    ('studio', 'gives a freed place to the first person waiting', 'server.js', '.find(person => person.left', '.findLast(person => person.left'),
+    ('studio', 'passes over someone whose pass is used up', 'server.js', '.find(person => person.left > 0)', '[0]'),
+    ('studio', 'passes over someone whose pass is used up', 'server.js', '.find(person => person.left > 0)', '[0]', ' || me.left < 1', ''),
+    ('studio', 'gives the last place to one person only', 'server.js', '  book(me, c) {', '  async book(me, c) {',
+     '    me.left--\n', '    await new Promise(done => setTimeout(done, 20))\n    me.left--\n'),
+    ('studio', 'keeps the class when cancelled late', 'server.js', '>= 12 * HOUR', '>= 0'),
+    ('studio', 'keeps the class when cancelled late', 'server.js', '+08:00', 'Z'),
+    ('studio', 'gives classes back when the studio cancels', 'server.js', 'of c.booked) people[id]', 'of c.booked) if (c.starts - Date.now() >= 12 * HOUR) people[id]'),
+    ('studio', "keeps others out of the owner's pages", 'server.js', "if (pathname.startsWith('/owner')", "if (request.method === 'POST' && pathname.startsWith('/owner')"),
+    ('studio', "keeps others out of the owner's pages", 'server.js', "if (pathname.startsWith('/owner')", "if (request.method === 'GET' && pathname.startsWith('/owner')"),
+    ('studio', "keeps members' details from each other", 'server.js', '`<li><h2>', '`<li data-coming="${c.booked.map(id => people[id].email)}"><h2>'),
+    ('studio', 'never stores a readable password', 'server.js', 'people.push({', 'people.push({ password,'),
+    ('studio', 'never stores a readable password', 'server.js', 'import { randomBytes', 'import { createHash, randomBytes',
+     'scryptSync(String(password), salt, 32, { N: 1024 })', "createHash('sha256').update(String(password)).digest()"),
+    ('studio', 'shows odd text as text', 'server.js', '<h3>${safe(p.name)}', '<h3>${p.name}'),
+    ('studio', 'refuses a second account for the same email', 'server.js', '.trim().toLowerCase()', '.trim()'),
+    ('studio', 'fits a phone', 'server.js', '<meta name="viewport" content="width=device-width, initial-scale=1">\n', ''),
+    ('studio', 'fits a phone', 'server.js', '<h1>Studio</h1>', '<h1 style="width: 30rem">Studio</h1>'),
+    ('studio', 'refuses a class that has already started', 'server.js', '!c.stopped && c.starts > Date.now()', '!c.stopped'),
+    ('studio', 'keeps everything after a restart', 'server.js', 'JSON.stringify({ people, classes })', 'JSON.stringify({ people, classes: classes.map(c => ({ ...c, waiting: [] })) })'),
+    ('studio', 'slows down password guessing', 'server.js', '.length >= 10)', '.length >= 1000)'),
 ]
 # A control the checker cannot recognise is "cannot tell", never a pass.
 UNCLEAR = [
     ('ledger', 'takes the discount off', 'app/api/handlers.py', 'discount_code', 'code'),
     ('club', 'counts a vote', 'index.html', "'Vote'", "'Pick'"),
+    ('studio', 'books a place for one class', 'server.js', "'Book')", "'Reserve')"),
 ]
 
-# The same page built differently must still pass every check. First: a pop-up asks for the name, the form is hidden and has
+# The same site built differently must still pass every check. First: a pop-up asks for the name, the form is hidden and has
 # an optional box that takes only numbers, the count is a bare number, and the button changes to "Voted".
 DIFFERENT = [(
     'club', 'index.html',
@@ -77,11 +114,57 @@ DIFFERENT = [(
     'localStorage.name = who.elements.name.value.trim() }',
     '''const yes = element('button', "That's me"); yes.type = 'button'; who.append(yes)
     yes.onclick = () => { localStorage.name = who.elements.name.value.trim(); yes.remove() } }''',
+), (  # Third: every class and member has a page of its own, bookings sit on another page, and cancelling asks once more.
+    'studio', 'server.js',
+    'pages[pathname] ? send(200, pages[pathname](me))', "pages[pathname.replace(/\\/\\d+$/, '')] ? send(200, pages[pathname.replace(/\\/\\d+$/, '')](me, pathname.match(/\\d+$/)?.[0]))",
+    'const sessions = new Map()', '''const block = (title, more) => `<article><h2>${title}</h2>${more}</article>`
+const listed = me => coming().filter(c => c.booked.includes(me.id))
+Object.assign(pages, {
+  '/': me => `<h1>Classes</h1>${me ? `<a href="/bookings">My bookings</a><dl><dt>Classes left</dt><dd>${me.left}</dd></dl>` : ''}`
+    + coming().map(c => block(`<a href="/class/${c.id}">${safe(c.title)}</a>`, when.format(c.starts))).join(''),
+  '/class': (me, id) => block(safe(classes[id].title), when.format(classes[id].starts) + (listed(me).includes(classes[id]) ? '<p>You are booked.</p>' : choice(me, classes[id]))),
+  '/bookings': me => '<h1>My bookings</h1>' + listed(me).map(c => block(safe(c.title), `<a href="/sure/${c.id}">Cancel booking</a>`)).join(''),
+  '/sure': (me, id) => `<h1>${safe(classes[id].title)}</h1><p>Are you sure?</p>${button(`/cancel/${id}`, 'Cancel booking')}<a href="/bookings">Keep booking</a>`,
+  '/owner': () => '<h1>Studio</h1><a href="/owner/new">Add a class</a> <a href="/owner/members">Members</a>'
+    + coming().map(c => block(safe(c.title), `<a href="/owner/class/${c.id}">${c.booked.length} of ${c.places} booked</a>`)).join(''),
+  '/owner/new': () => button('/owner/add', 'Save', box('Class name', 'title') + box('Date', 'day', 'type="date"') + box('Starts at', 'time', 'type="time"')
+    + '<label>Length <select name="length" required><option value="">Choose</option><option>60 minutes</option></select></label>' + box('Teacher', 'teacher') + box('Spots', 'places', 'type="number"')),
+  '/owner/class': (me, id) => block(safe(classes[id].title), classes[id].booked.map(one => `<p>${safe(people[one].name)}</p>`).join('') + button('/owner/stop', 'Cancel class', `<input type="hidden" name="id" value="${id}">`)),
+  '/owner/members': (me, id) => id ? `<h1>${safe(people[id].name)}</h1>${button('/owner/top', 'Add classes', `<input type="hidden" name="id" value="${id}">${box('How many', 'classes', 'type="number"')}`)}`
+    : people.slice(1).map(p => `<p><a href="/owner/members/${p.id}">${safe(p.name)}</a></p>`).join(''),
+})
+const sessions = new Map()''',
+), (  # Fourth: scripts send everything with a security token, cancelling opens a dialog, and one form tops up any member.
+    'studio', 'server.js',
+    'const body = Object.fromEntries(new URLSearchParams(text))', "const body = JSON.parse(text)",
+    "  let text = ''\n", "  if (me && request.headers['x-csrf-token'] !== proof(key)) return send(403, '<p>Try again.</p>')\n  let text = ''\n",
+    'import { randomBytes', 'import { createHmac, randomBytes',
+    'const safe =', "const proof = key => createHmac('sha256', 'studio').update(key).digest('hex')\nconst safe =",
+    '.end(page(me, body))', '.end(page(me, body).replace("<nav>", `<meta name="csrf-token" content="${me ? proof(key) : ""}"><nav>`))',
+    '${body}</html>`', '''${body}<dialog><p>Cancel this?</p><button>Keep it</button> <button>Yes, cancel</button></dialog><script>
+  const sure = document.querySelector('dialog'), [keep, yes] = sure.querySelectorAll('button')
+  const send = async form => {
+    fetch('http://127.0.0.1:9/', { method: 'POST' }).catch(() => {}) // A visit counter on another site.
+    const headers = { 'content-type': 'application/json', 'x-csrf-token': document.querySelector('[name=csrf-token]').content }
+    location = (await fetch(form.action, { method: 'POST', headers, body: JSON.stringify(Object.fromEntries(new FormData(form))) })).url
+  }
+  keep.onclick = () => sure.close()
+  document.addEventListener('submit', event => {
+    event.preventDefault()
+    if (!/^cancel/i.test(event.submitter.innerText)) return send(event.target)
+    yes.onclick = () => { sure.close(); send(event.target) }
+    sure.showModal()
+  })
+</script></html>`''',
+    """box('Date', 'day', 'type="date"')""", """box('Starts', 'local', 'type="datetime-local"')""", """\n    + box('Time', 'time', 'type="time"')""", '',
+    'add({ title, day, time, places })', 'add({ title, local, places })', '${day}T${time}+08:00', '${local}+08:00',
+    '<ul>${people.filter(p => p !== owner)', """${button('/owner/top', 'Top up', `<label>Member <select name="id">${people.slice(1).map(p => `<option value="${p.id}">${safe(p.name)} (${p.email})</option>`).join('')}</select></label>${box('Classes to add', 'classes', 'type="number"')}`)}<ul>${[]""",
 )]
 
 
-def run(idea, *edit):
-    """Check a copy of the good sample, with one break put in; returns {check: state}. None: check what the idea starts from."""
+def run(idea, *edit, until=''):
+    """Check a copy of the good sample, with one break put in; returns {check: (state, what it saw)}. None: check what the idea starts from.
+    A page visit ends once `until` has its answer; checks after it say "cannot tell"."""
     with tempfile.TemporaryDirectory(prefix='idea-') as tmp, socket.socket() as spare:
         build = Path(tmp, 'build')
         if idea == 'ledger':
@@ -100,29 +183,32 @@ def run(idea, *edit):
         port = str(spare.getsockname()[1])
         spare.close()
         said = subprocess.run([sys.executable, '-B', HERE / 'checks.py', idea, build], capture_output=True, text=True,
-                              env={**os.environ, 'IDEA_PORT': port}).stdout
-    return {line[12:]: line[:12].strip() for line in said.splitlines() if line[:12].strip() in ('pass', 'fail', 'cannot tell')}
+                              env={**os.environ, 'IDEA_PORT': port, 'IDEA_UNTIL': until}).stdout
+    return {name: (state, saw) for state, name, saw in re.findall(r'^(pass|fail|cannot tell) +(.+)(?:\n +saw: (.*))?', said, re.M)}
 
 
 def main():
-    ideas = ('flat', 'ledger', 'club')
-    with ThreadPoolExecutor(max(2, os.cpu_count() // 2)) as pool:
-        good = dict(zip(ideas, pool.map(run, ideas)))
-        good.update(zip(('club, first variation', 'club, second variation'), pool.map(lambda edit: run(*edit), DIFFERENT)))
-        nothing = list(pool.map(lambda idea: run(idea, None), ideas))
-        cases = [(case, 'fail') for case in BREAKS] + [(case, 'cannot tell') for case in UNCLEAR]
-        seen = list(pool.map(lambda case: run(case[0][0], *case[0][2:]), cases))
-    wrong = [f'{idea}: the good sample does not pass "{name}"' for idea in good for name, state in good[idea].items() if state != 'pass']
+    known = ('flat', 'ledger', 'club', 'studio')
+    ideas = [idea for idea in known if idea in sys.argv[1:] or not sys.argv[1:]]
+    different = [edit for edit in DIFFERENT if edit[0] in ideas]
+    cases = [(case, 'fail') for case in BREAKS if case[0] in ideas] + [(case, 'cannot tell') for case in UNCLEAR if case[0] in ideas]
+    with ThreadPoolExecutor(max(2, os.cpu_count() - 4)) as pool:
+        whole = pool.map(lambda edit: run(*edit), [(idea,) for idea in ideas] + different)
+        nothing = pool.map(lambda idea: run(idea, None), ideas)
+        seen = list(pool.map(lambda case: run(case[0][0], *case[0][2:], until=case[0][1]), cases))
+    good = dict(zip([*ideas, *(f'{edit[0]}, variation {n}' for n, edit in enumerate(different, 1))], whole))
+    wrong = [f'{idea}: the good sample does not pass "{name}": {saw}' for idea in good for name, (state, saw) in good[idea].items() if state != 'pass']
     wrong += [f'{idea}: "{name}" scored {len(states)} checks instead of {len(good[idea])}'
               for ((idea, name, *_), _), states in zip(cases, seen) if len(states) != len(good[idea])]
     wrong += [f'{idea}: "{name}" passes before anything is built' for idea, states in zip(ideas, nothing)
-              for name, state in states.items() if state == 'pass' and name != 'keeps every old test']
+              for name, (state, _) in states.items() if state == 'pass' and name != 'keeps every old test']
     wrong += [f'{idea}: no break proves "{name}"' for idea in ideas for name in good[idea] if (idea, name) not in {b[:2] for b in BREAKS}]
     for ((idea, name, *_), want), states in zip(cases, seen):
-        if states.get(name) != want:
-            wrong.append(f'{idea}: "{name}" said {states.get(name)!r}, expected {want!r}')
+        state, saw = states.get(name, (None, 'no such check'))
+        if state != want:
+            wrong.append(f'{idea}: "{name}" said {state!r}, expected {want!r}: {saw}')
     print(*wrong, sep='\n', end='\n' if wrong else '')
-    print(f'{sum(len(good[idea]) for idea in ideas)} checks, {len(good)} good builds, {len(BREAKS)} breaks, {len(UNCLEAR)} unclear pages, {len(wrong)} problems')
+    print(f'{sum(len(good[idea]) for idea in ideas)} checks, {len(good)} good builds, {len(cases)} faults, {len(wrong)} problems')
     sys.exit(bool(wrong))
 
 
