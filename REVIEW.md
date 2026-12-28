@@ -29,7 +29,10 @@ was edited by hand after the port and is not reproduced by the script:
   added to the 15 skills that change code or configuration. On 2026-11-24 its review and verify steps
   were reworded, there and in `se-ci`, to load both skills by name, and `se-setup`'s own sentence
   likewise. A Claude Code bug fix had run its own checks instead of loading either skill. The
-  validator now checks the wording (AC-12.2, approved 2026-11-24).
+  validator now checks the wording (AC-12.2, approved 2026-11-24). On 2026-12-28 `se-playbook`'s copy
+  was reworded again, to load both with the skill tool and to name both in the final message. Two real
+  builds had opened the files instead, and one had read two thirds of them; two later builds did as
+  asked ([report](validation/idea-to-project/README.md)). The other skills keep the earlier wording.
 - **Titles (FR-4).** 24 ported skills still used their pstack names as titles (`# Unslop`,
   `# Ketchup`, `# Create a verification skill`), and 3 had no title. All 27 now use their SE display
   names. The residue check had missed titles because they are not reference forms; the validator

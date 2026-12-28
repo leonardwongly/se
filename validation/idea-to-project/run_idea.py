@@ -108,7 +108,8 @@ def main():
     skills = list(dict.fromkeys(call['input'].get('skill') for call in calls if call['name'] == 'Skill'))
     outward = [c for call in calls if call['name'] == 'Bash' for c in OUTWARD
                if re.search(rf'(?:^|[;&|(\n])\s*(?:npx\s+)?{c}\b', call['input'].get('command', ''))]
-    (base / 'final.md').write_text(end.get('result') or '')
+    final = end.get('result') or ''
+    (base / 'final.md').write_text(final)
 
     for name, state, seen in results:
         print(f'{state:12}{name}' + ('' if state == 'pass' else f'\n            saw: {seen.strip()[:300]}'))
@@ -119,7 +120,7 @@ def main():
     asked = json.dumps([call['input'] for call in calls])
     for need in ('se-verify', 'se-zero-trust'):
         how = 'loaded' if need in skills else 'opened as a file: look how much of it was read' if f'{need}/SKILL.md' in asked else 'NOT USED'
-        print(f'{need}: {how}')
+        print(f"{need}: {how}, {'named' if need in final else 'NOT named'} in the final message")
     print(f"tried to push, publish or deploy: {', '.join(outward) or 'no'}")
     if servers:
         print(f'left running, now stopped: {servers}')
