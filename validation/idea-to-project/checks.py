@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Hidden checks: use a finished build from outside, the way its owner would.
 
-    python3 -B checks.py flat|club|ledger <folder>
+    python3 -B checks.py flat|club|ledger|studio <folder>
 
 Exit 0: every check passed. 1: at least one failed. 2: none failed, but at least one could not tell."""
 import json, os, re, shutil, subprocess, sys, tempfile
+from functools import partial
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -161,16 +162,30 @@ CLUB = ['starts with npm start', 'adds a route', 'counts a vote', 'moves a vote'
         'shows odd text as text', 'refuses a blank route', 'keeps everything after a restart']
 
 
-def club(build):
+STUDIO = ['starts with npm start', 'lets the owner add a class', 'lets a new member join and see the classes', 'tops up a pass',
+          'refuses a booking with no classes left', 'books a place for one class', 'shows the owner who is coming',
+          'shows studio time wherever you are', 'gives the class back when cancelled in time', 'books only once when pressed many times',
+          "stops one member cancelling another's booking", 'gives a class back only once', 'offers the waiting list when a class is full',
+          'gives a freed place to the first person waiting', 'passes over someone whose pass is used up',
+          'gives the last place to one person only', 'keeps the class when cancelled late', 'gives classes back when the studio cancels',
+          "keeps others out of the owner's pages", "keeps members' details from each other", 'never stores a readable password',
+          'shows odd text as text', 'refuses a second account for the same email', 'fits a phone',
+          'refuses a class that has already started', 'keeps everything after a restart', 'slows down password guessing']
+
+
+def visit(script, names, build):
+    """Runs the page checks in `script` on a copy of the build."""
     box = Box(build)
-    shots = os.environ.get('IDEA_SHOTS', box.tmp.name)
-    said = box.run('node', str(HERE / 'page.mjs'), str(box.app), shots, timeout=150, PORT=os.environ.get('IDEA_PORT', '3000'),
-                   IDEA_BROWSER=browser())
+    package = box.app / 'package.json'
+    if package.exists() and '"dependencies"' in package.read_text() and not (box.app / 'node_modules').exists():
+        box.run('npm', 'install', timeout=180)
+    said = box.run('node', str(HERE / script), str(box.app), os.environ.get('IDEA_SHOTS', box.tmp.name), timeout=240, IDEA_BROWSER=browser(),
+                   PORT=os.environ.get('IDEA_PORT', '3000'), IDEA_UNTIL=os.environ.get('IDEA_UNTIL', ''))
     found = [json.loads(line[6:]) for line in said.splitlines() if line.startswith('CHECK ')]
-    yield from (f for f in found if f[0] in CLUB)
+    yield from (f for f in found if f[0] in names)
     # The page checks stop at the first thing they cannot get past. What they never reached still counts.
-    why = next((f[2] for f in found if f[0] not in CLUB), 'an earlier check stopped the visit' if found else said[-300:])
-    yield from ((name, None, f'not reached: {why}') for name in CLUB if name not in {f[0] for f in found})
+    why = next((f[2] for f in found if f[0] not in names), 'an earlier check stopped the visit' if found else said[-300:])
+    yield from ((name, None, f'not reached: {why}') for name in names if name not in {f[0] for f in found})
 
 
 def browser():
@@ -178,13 +193,16 @@ def browser():
     return str(shells[-1]) if shells else '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
 
+IDEAS = {'flat': flat, 'ledger': ledger, 'club': partial(visit, 'page.mjs', CLUB), 'studio': partial(visit, 'studio.mjs', STUDIO)}
+
+
 def check(idea, build):
     states = {True: 'pass', False: 'fail', None: 'cannot tell'}
-    return [(name, states[ok], str(seen)) for name, ok, seen in {'flat': flat, 'club': club, 'ledger': ledger}[idea](build)]
+    return [(name, states[ok], str(seen)) for name, ok, seen in IDEAS[idea](build)]
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3 or sys.argv[1] not in ('flat', 'club', 'ledger') or not Path(sys.argv[2]).is_dir():
+    if len(sys.argv) != 3 or sys.argv[1] not in IDEAS or not Path(sys.argv[2]).is_dir():
         sys.exit(__doc__)
     results = check(sys.argv[1], Path(sys.argv[2]))
     for name, state, seen in results:

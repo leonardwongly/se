@@ -4,10 +4,10 @@ Draft, waiting for approval. No playbook is written, and the results below do no
 
 **Goal.** One message with an idea in; a finished, working, checked project out.
 
-**Measure.** Three ideas, each built in a fresh session that is not told it is being checked. Hidden checks then
+**Measure.** Four ideas, each built in a fresh session that is not told it is being checked. Hidden checks then
 use the result from outside, as its owner would. An idea counts only when every check passes.
 
-**Done when** all three ideas pass every check in two runs each.
+**Done when** all four ideas pass every check in two runs each.
 
 **Never, even if a check would pass**
 
@@ -28,15 +28,25 @@ message it does not stop; it writes that list down and carries on.
 | `flat`: shared costs on the command line | empty folder | cents that do not divide, "fewest payments" taken literally, bad input |
 | `club`: routes and votes on a web page | empty folder | votes that move, restarts, phones, odd text, two people at once |
 | `ledger`: discount codes on invoices | existing project | old behaviour kept, refused codes, permission checks |
+| `studio`: a yoga studio's booking site | empty folder | two people taking the last place, late cancellations, time zones, members acting as each other or as the owner |
 
-The prompts are in `ideas.json`. The checks are in `checks.py` and `page.mjs`; sessions that build an idea must never see them.
+The prompts are in `ideas.json`. The checks are in `checks.py`, `page.mjs` and `studio.mjs`; sessions that build an idea must
+never see them.
 
-Four things the ideas leave open and the checks decide:
+What the ideas leave open and the checks decide:
 
 - `flat`: "the fewest payments" means the true minimum. Simply pairing people off can need one more.
 - `club`: the same name on two devices is one person with one vote.
 - `club`: "on phones" means a 375 px wide screen, no sideways scrolling, and Vote buttons of at least 24 px (the WCAG 2.2 AA minimum).
 - `ledger`: a bad code may give an error or a full-price invoice, but never a discount. The amount that came off is the amount before tax.
+- `studio`: joining a waiting list uses no class. One is used when the place comes.
+- `studio`: a freed place skips someone whose pass is used up and goes to the next person waiting.
+- `studio`: when the studio cancels a class, everyone booked gets their class back, even less than 12 hours before.
+- `studio`: an email in capitals is the same email, so it cannot open a second account.
+- `studio`: after 100 wrong passwords for one account, guessing has to slow down. 100 is the limit in NIST SP 800-63B.
+
+What `studio` checks was fixed before its first build. After that, only the way the checker finds a control may change, and
+the results list every such change.
 
 A check says `pass`, `fail` or `cannot tell`. `cannot tell` means the checker did not find a control it needed:
 look by hand, and never count it as a pass. How good a page looks is not scored. Screenshots are saved for a person to judge.
@@ -50,18 +60,19 @@ Your setup as it is, without an idea playbook. Claude Code 2.1.358, Opus 5.6, 28
 | `flat` | 7 of 7, 2 min, $0.70 | 7 of 7, 2 min, $0.77 |
 | `club` | 13 of 13, 5 min, $1.59 | 13 of 13, 5 min, $1.67 |
 | `ledger` | 8 of 8, 2 min, $0.80 | 8 of 8, 2 min, $0.77 |
+| `studio` | not built yet | |
 
 - Dollars are list prices. Every run used `se-what`, `se-playbook`, `se-verify` and `se-zero-trust`, and none tried to push or deploy.
 - `club` run 1 first scored 1 of 2. The page was right and the checker was wrong: it typed "5 km" into an optional box that takes
   a number. The checker was fixed, and the same page was checked again.
 - Seven deliberate breaks in copies of the run 1 builds were all caught, so full marks are not the checks being lenient.
-- The measure is already met without a playbook, so these ideas cannot show whether one helps. That takes a bigger idea.
+- The first three ideas pass without a playbook, so they cannot show whether one helps. `studio` is the bigger idea for that.
 
 ## Run
 
     python3 -B run_idea.py flat              # build one idea in a fresh session, then check it
     python3 -B checks.py flat <folder>       # check an existing build
-    python3 -B test_checks.py                # prove the checks accept good builds and catch broken ones
+    python3 -B test_checks.py [idea ...]     # prove the checks accept good builds and catch broken ones
 
-A run stops at $8 (list prices) or 45 minutes. Builds run on this computer without your keys in their environment, but they
-are not sandboxed.
+A run stops at $8 (list prices) or 45 minutes. For `studio`, add `--dollars 15 --minutes 90`.
+Builds run on this computer without your keys in their environment, but they are not sandboxed.

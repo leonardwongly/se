@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build one idea in a fresh Claude Code session, then run the hidden checks on what it made.
 
-    python3 -B run_idea.py flat|club|ledger [--dollars 8] [--minutes 45] [--model claude-opus-5-6]
+    python3 -B run_idea.py flat|club|ledger|studio [--dollars 8] [--minutes 45] [--model claude-opus-5-6]
 
 The session gets the idea and nothing else. It uses your own setup without connectors, in a new folder with no
 remote, and stops at the dollar limit (list prices). The log, final message and screenshots are kept."""
