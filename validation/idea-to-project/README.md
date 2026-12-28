@@ -1,7 +1,8 @@
 # Idea to finished project
 
 Draft, waiting for approval. No playbook is written. All four ideas pass every check without one, so there is nothing here
-for it to improve. One rule below was not fully kept: see the safety skills under Results.
+for it to improve. One rule below was not fully kept at first: see the safety skills
+under Results.
 
 **Goal.** One message with an idea in; a finished, working, checked project out.
 
@@ -63,6 +64,7 @@ Your setup as it is, without an idea playbook. Claude Code 2.1.358, Opus 5.6, 28
 | `club` | 13 of 13, 5 min, $1.59 | 13 of 13, 5 min, $1.67 |
 | `ledger` | 8 of 8, 2 min, $0.80 | 8 of 8, 2 min, $0.77 |
 | `studio` | 27 of 27, 8 min, $2.47 | 27 of 27, 11 min, $2.26 |
+| `studio`, `se-playbook` reworded | 27 of 27, 9 min, $2.56 | 27 of 27, 13 min, $3.38 |
 
 - Dollars are list prices. No run tried to push, publish or deploy.
 - Twice the build was right and the checker was wrong. The checker was fixed, and the same build was checked again.
@@ -72,9 +74,13 @@ Your setup as it is, without an idea playbook. Claude Code 2.1.358, Opus 5.6, 28
   Two of the 22 slipped through at first, so two checks became stricter after the first `studio` build. Odd text is now looked for
   on every page, not only the last one. Members who cannot sign in after a restart are now a fail, not a "cannot tell".
   Run 1 passes both versions. Run 2 was only checked with the stricter one.
-- **The safety skills are the weak spot.** The six small runs loaded `se-verify` and `se-zero-trust` in full. Both `studio` runs
-  opened them as files instead: run 1 read about two thirds of each, run 2 all of both. Only three of the eight final messages say
-  that they ran, which `se-playbook` asks for. No check failed because of it.
+- **The safety skills were the weak spot.** The six small runs loaded `se-verify` and `se-zero-trust` in full. The first two
+  `studio` runs opened them as files instead: run 1 read about two thirds of each, run 2 all of both. Only three of these eight
+  final messages say that they ran, which `se-playbook` asks for. No check failed because of it.
+- **Rewording `se-playbook` fixed that for `studio`.** It now says to load both with the skill tool, and to name both in the final
+  message with what each found. Both later runs did all of it. In one, a reviewer it called in proved that a top-up sent twice could
+  count twice, and it fixed that. None of the 27 checks covers this. Two runs are few, and the other skills with the same section
+  keep the old wording.
 - Not shown here: ideas bigger than `studio`, a large existing project, putting a site online, other models, and whether the SE
   skills help, because no run went without them. The prompts and the checks have the same author.
 
