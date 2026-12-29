@@ -116,6 +116,7 @@ Code, configuration, tests, CI, dependencies and behaviour-affecting prompts tha
 - **Ground.** Confirm the actual project, source state, local instructions, maintained contracts and the real test and CI commands before you change anything.
 - **Review trust.** Load **se-zero-trust** and review the change with it: untrusted inputs, authoritative identity, the enforcement boundary, and permitted and denied behaviour.
 - **Verify.** Load **se-verify** and apply it: run the applicable project checks against the final source state, and keep failures, blockers and limits in the report.
-- Checks you run yourself don't replace either skill. Say in your report that both ran.
+- Load both with your skill tool. Opening their files doesn't count, because long files come back cut short. Without a skill tool, read each file to its last line.
+- Checks you run yourself don't replace either skill. Your final message names both skills and says what each one found.
 
 Install **se-zero-trust** and **se-verify** with this skill.

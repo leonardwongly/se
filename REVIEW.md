@@ -32,7 +32,9 @@ was edited by hand after the port and is not reproduced by the script:
   validator now checks the wording (AC-12.2, approved 2026-11-24). On 2026-12-28 `se-playbook`'s copy
   was reworded again, to load both with the skill tool and to name both in the final message. Two real
   builds had opened the files instead, and one had read two thirds of them; two later builds did as
-  asked ([report](validation/idea-to-project/README.md)). The other skills keep the earlier wording.
+  asked ([report](validation/idea-to-project/README.md)). On 2026-12-29 the 14 other skills with that
+  list got the same two sentences, and the validator now requires them word for word. No builds tested
+  those 14. `se-setup` keeps its own sentence.
 - **Titles (FR-4).** 24 ported skills still used their pstack names as titles (`# Unslop`,
   `# Ketchup`, `# Create a verification skill`), and 3 had no title. All 27 now use their SE display
   names. The residue check had missed titles because they are not reference forms; the validator
