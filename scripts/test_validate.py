@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from validate import (validate_baseline, validate_frontmatter, validate_html_links, validate_notice,
+from validate import (BASELINE_LOADING, validate_baseline, validate_frontmatter, validate_html_links, validate_notice,
                       validate_recommended_instruction, validate_residue, validate_skill_references,
                       skill_edges)
 
@@ -234,14 +234,16 @@ class SkillPackageTests(unittest.TestCase):
     def test_AC_12_2_baseline_must_load_both_skills_by_name(self):
         head = '---\nname: se-a\ndescription: "x"\n---\n# se-a\n\n'
         good = ('## SE change baseline\n\n- **Review trust.** Load **se-zero-trust** and review the change with it.\n'
-                '- **Verify.** Load **se-verify** and apply it.\n\n## Next\n\nLoad nothing here.\n')
+                f'- **Verify.** Load **se-verify** and apply it.\n{BASELINE_LOADING}\n\n## Next\n\nLoad nothing here.\n')
         self.write('se-a/SKILL.md', head + good)
         validate_baseline(self.root, {'se-a'})
-        for old, new, skill in (('Load **se-zero-trust** and review the change with it', 'Review trust with **se-zero-trust**', 'se-zero-trust'),
-                                ('Load **se-verify** and apply it', 'Verify with **se-verify**', 'se-verify')):
-            with self.subTest(skill=skill):
+        for old, new, problem in (
+                ('Load **se-zero-trust** and review the change with it', 'Review trust with **se-zero-trust**', r'load \*\*se-zero-trust\*\* by name'),
+                ('Load **se-verify** and apply it', 'Verify with **se-verify**', r'load \*\*se-verify\*\* by name'),
+                ('read each file to its last line', 'open each file', 'say how to load both skills in the shared words')):
+            with self.subTest(problem=problem):
                 self.write('se-a/SKILL.md', head + good.replace(old, new))
-                with self.assertRaisesRegex(SystemExit, rf'se-a: the SE change baseline must load \*\*{skill}\*\* by name'):
+                with self.assertRaisesRegex(SystemExit, f'se-a: the SE change baseline must {problem}'):
                     validate_baseline(self.root, {'se-a'})
         self.write('se-a/SKILL.md', head + 'No baseline.\n## Next\n\nLoad **se-zero-trust** and load **se-verify**.\n')
         with self.assertRaisesRegex(SystemExit, 'se-a: no SE change baseline section'):

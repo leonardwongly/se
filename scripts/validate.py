@@ -175,6 +175,11 @@ BASELINE_SKILLS = frozenset({
     'se-blueprint', 'se-ci', 'se-comments', 'se-contest', 'se-design', 'se-formal', 'se-formal-sync',
     'se-guardrail', 'se-harness', 'se-harness-sync', 'se-playbook', 'se-retro', 'se-setup', 'se-style',
     'se-test-first', 'se-typescript'})
+BASELINE_LOADING = (
+    "- Load both with your skill tool. Opening their files doesn't count, because long files come back cut short. "
+    'Without a skill tool, read each file to its last line. '
+    "- Checks you run yourself don't replace either skill. Your final message names both skills and says what each "
+    'one found.')
 
 
 def validate_baseline(root=ROOT, skills=BASELINE_SKILLS):
@@ -186,6 +191,9 @@ def validate_baseline(root=ROOT, skills=BASELINE_SKILLS):
         for skill in ('se-zero-trust', 'se-verify'):
             require(re.search(rf'\b[Ll]oad \*\*{skill}\*\*', section.group(1)),
                     f'{name}: the SE change baseline must load **{skill}** by name')
+        # se-setup has one paragraph of its own instead of the shared list.
+        require(name == 'se-setup' or BASELINE_LOADING in ' '.join(section.group(1).split()),
+                f'{name}: the SE change baseline must say how to load both skills in the shared words')
 
 
 TESTED_INSTRUCTION = 'validation/pstack-selection/load-skill-instruction.md'

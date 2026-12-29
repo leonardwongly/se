@@ -141,4 +141,7 @@ mandatory change baseline. Depth follows risk, and a small diff does not skip it
   permitted and denied behaviour. CI secrets and tokens stay out of logs and out of `CI.md`.
 - **Verify.** Load **se-verify** and apply it: run the applicable project checks against the final
   source state, and keep failures, blockers and limits in the report.
-- Checks you run yourself don't replace either skill. Say in your report that both ran.
+- Load both with your skill tool. Opening their files doesn't count, because long files come back cut
+  short. Without a skill tool, read each file to its last line.
+- Checks you run yourself don't replace either skill. Your final message names both skills and says
+  what each one found.

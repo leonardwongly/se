@@ -79,8 +79,8 @@ Your setup as it is, without an idea playbook. Claude Code 2.1.358, Opus 5.6, 28
   final messages say that they ran, which `se-playbook` asks for. No check failed because of it.
 - **Rewording `se-playbook` fixed that for `studio`.** It now says to load both with the skill tool, and to name both in the final
   message with what each found. Both later runs did all of it. In one, a reviewer it called in proved that a top-up sent twice could
-  count twice, and it fixed that. None of the 27 checks covers this. Two runs are few, and the other skills with the same section
-  keep the old wording.
+  count twice, and it fixed that. None of the 27 checks covers this. Two runs are few. The 14 other skills with the same list got
+  this wording on 2026-12-29, without runs of their own.
 - Not shown here: ideas bigger than `studio`, a large existing project, putting a site online, other models, and whether the SE
   skills help, because no run went without them. The prompts and the checks have the same author.
 
