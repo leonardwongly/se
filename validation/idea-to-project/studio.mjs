@@ -21,7 +21,7 @@ const tools = () => {
   let before // The buttons that were there when one was pressed.
   const kinds = {
     join: form => secrets(form) > 0 && (secrets(form) > 1 || boxes(form).some(box => /^text.*\bname\b/.test(about(box)))
-      || all('button, input[type=submit]', form).some(b => /sign ?up|create|register|join/i.test(says(b)))),
+      || all('button, input[type=submit]', form).some(b => /sign ?up|create|make.*account|register|join/i.test(says(b)))),
     enter: form => secrets(form) === 1 && !kinds.join(form),
     add: form => boxes(form).some(box => /^date/.test(box.type) || /\bdate\b|\bday\b|starts/.test(about(box))),
   }
@@ -192,10 +192,10 @@ async function person(who, options = {}) {
       return true
     },
     async join() {
-      const found = await reach('/', () => call('has', 'join'), /sign ?up|create.*account|register|join(?!.*wait)|new here/i, /sign ?in|log ?in|account/i)
+      const found = await reach('/', () => call('has', 'join'), /sign ?up|(?:create|make).*account|register|join(?!.*wait)|new here/i, /sign ?in|log ?in|account/i)
       const [first, ...last] = me.name.split(' ')
       if (found) await call('fill', 'join', [[/e-?mail/, me.email], [/^password/, me.password], [/first/, first], [/last|surname|family/, last.join(' ')],
-        [/\bname\b/, me.name], [/^tel|phone|mobile/, '+6581234567']], /sign ?up|create|register|join/i)
+        [/\bname\b/, me.name], [/^tel|phone|mobile/, '+6581234567']], /sign ?up|create|make.*account|register|join/i)
       await settle()
       return await me.inside() || me.enter()
     },

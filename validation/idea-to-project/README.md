@@ -70,6 +70,7 @@ Your setup as it is, without an idea playbook. Claude Code 2.1.358, Opus 5.6, 28
 - Twice the build was right and the checker was wrong. The checker was fixed, and the same build was checked again.
   `club` run 1 first scored 1 of 2, because the checker typed "5 km" into an optional box that takes a number.
   `studio` run 2 first scored 26 of 27, because "Cancel this class" unfolds a second button and the checker pressed only the first.
+  On 1 January 2027 it also learned the button "Make an account", from a build in [another test](../agent-help/README.md).
 - Faults planted in copies of the real builds were all caught: 7 in the small ones and 22 in the two `studio` builds.
   Two of the 22 slipped through at first, so two checks became stricter after the first `studio` build. Odd text is now looked for
   on every page, not only the last one. Members who cannot sign in after a restart are now a fail, not a "cannot tell".
@@ -91,4 +92,4 @@ Your setup as it is, without an idea playbook. Claude Code 2.1.358, Opus 5.6, 28
     python3 -B test_checks.py [idea ...]     # prove the checks accept good builds and catch broken ones
 
 A run stops at $8 (list prices) or 45 minutes. For `studio`, add `--dollars 15 --minutes 90`.
-Builds run on this computer without your keys in their environment, but they are not sandboxed.
+Builds run on this computer without your keys in their environment, but they are not sandboxed. Each has its own temp folder.
