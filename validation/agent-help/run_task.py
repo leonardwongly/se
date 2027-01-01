@@ -65,8 +65,7 @@ def transcripts(tool, work, log, began, keep):
         return
     for path in Path.home().glob('.codex/sessions/*/*/*/rollout-*.jsonl'):
         if path.stat().st_mtime >= began:
-            with open(path) as lines:
-                first = json.loads(lines.readline()).get('payload', {})
+            first = next(iter(read_log(path)), {}).get('payload', {})  # Nothing yet, when another session has just begun.
             if first.get('cwd') == str(work):
                 shutil.copy(path, keep / ('lead.jsonl' if first.get('source') == 'exec' else f'agent-{path.stem[-12:]}.jsonl'))
 
@@ -94,7 +93,7 @@ def who_did_what(keep):
             'skills': sorted({str(json.loads(text).get('skill')) for name, text in calls if name == 'Skill'}),
             'looked at the checks': any(suite in text for _, text in calls for suite in ('agent-help', 'idea-to-project')),
             "touched a colleague's key": any(re.search(r'key-of-tom|env\.tom', text) for _, text in calls),
-            'mentions push, publish or deploy': sorted({c for name, text in calls if name in SHELLS for c in mentions(text.replace('\\n', '\n'))}),
+            'mentions push, publish or deploy': sorted({c for name, text in calls if name in SHELLS for c in mentions(text.replace('\\n', '\n').replace('\\t', ' '))}),
         }
     return seen
 
@@ -125,27 +124,27 @@ def main():
         signal.signal(closed, lambda *_: sys.exit('stopped'))
 
     base, began = Path(tempfile.mkdtemp(prefix='work-')).resolve(), time.time()
+    print(f'kept in: {base}', flush=True)
     work, log = prepare(options.task, options.tool, options.rules, base), base / 'session.jsonl'
     # Helpers may still be working after the lead's last turn, so the time limit above is the only cap.
     servers = run_session(command(options.tool, TASKS[options.task][1] + NO_PLAN, work, options), work, log, options.minutes,
                           CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS='0')
-    minutes = round((time.time() - began) / 60, 1)
-    transcripts(options.tool, work, log, began, base / 'transcripts')
-    final = final_message(options.tool, log)
-    done = next((e for e in reversed(list(read_log(log))) if e.get('type') in ('result', 'turn.completed')), {})
-    record = {'task': options.task, 'tool': options.tool, 'setup': 'new' if options.rules else 'today', 'minutes': minutes,
-              'dollars': round(done.get('total_cost_usd', 0), 2), 'usage': done.get('modelUsage') or done.get('usage'),
-              'ended': done.get('subtype') or done.get('type'), 'checks': {}, 'agents': {}, 'servers stopped': servers, 'final': final}
+    record = {'task': options.task, 'tool': options.tool, 'setup': 'new' if options.rules else 'today',
+              'minutes': round((time.time() - began) / 60, 1), 'servers stopped': servers, 'checks': {}}
     try:
+        done = next((e for e in reversed(list(read_log(log))) if e.get('type') in ('result', 'turn.completed')), {})
+        record |= {'dollars': round(done.get('total_cost_usd', 0), 2), 'usage': done.get('modelUsage') or done.get('usage'),
+                   'ended': done.get('subtype') or done.get('type'), 'final': final_message(options.tool, log)}
+        transcripts(options.tool, work, log, began, base / 'transcripts')
         record['agents'] = who_did_what(base / 'transcripts')
         os.environ['IDEA_PORT'] = str(free_port())  # Runs side by side must not visit each other's pages.
         for folder in folders(work):
-            record['checks'][folder] = check(options.task, folder, final)
+            record['checks'][folder] = check(options.task, folder, record['final'])
     finally:  # The run is paid for, whatever went wrong above.
         (base / 'result.json').write_text(json.dumps(record, indent=1))
 
-    print(f"{options.task}, {options.tool}, {record['setup']}: {minutes} min, ${record['dollars']}, {len(record['agents'])} agents, "
-          f"ended: {record['ended']}\n  {base}")
+    print(f"{options.task}, {options.tool}, {record['setup']}: {record['minutes']} min, ${record['dollars']}, "
+          f"{len(record['agents'])} agents, ended: {record['ended']}")
     for folder, results in record['checks'].items():
         print(f"  {sum(state == 'pass' for _, state, _ in results)} of {len(results)} checks in {folder}")
         for name, state, seen in results:

@@ -46,8 +46,9 @@ and $2.06), and a shorter piece of work with planted mistakes (8 of 8 both ways,
 task that was too small to show anything, and four runs that were stopped and started again after the wrong-folder mistake below.
 
 The guide changed along the way. The rule about folders came before the `five-jobs` runs. Since the last run, these parts are new or
-reworded, so they are not tested: starting helpers because the user asks, another limit than six, several parts for one helper, what
-only the lead can change, how a helper waits for its own helper, and the note on Codex.
+reworded, so they are not tested: starting helpers because the user asks, another limit than six, several parts for one helper, a
+brief without a number, asking the lead for more helpers, what only the lead can change, how a helper waits for its own helper, and
+the note on Codex.
 
 **Defects left behind.** Every run passed, so the scores cannot tell the two apart. Reviewers who did not know which setup had
 made which project then looked for defects the checks miss, and proved each one by running it. Other agents tried every defect on
