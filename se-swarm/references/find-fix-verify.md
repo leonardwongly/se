@@ -44,7 +44,8 @@ same way. The requirement decides, not the number of votes.
 ## 3. Verify
 
 Send each finder the new version and the answers to its bugs. It runs its own scripts again and tries what is around each
-repair. Only then is a bug gone. The fixer's word, or yours, doesn't count.
+repair. Only then is a bug gone. The fixer's word, or yours, doesn't count. A change you make after that, however small, goes
+back to a finder too.
 
 ## 4. Again, or stop
 
