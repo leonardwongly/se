@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Give one task to a fresh session, with or without the added rules, then check the work and who did what.
 
-    python3 -B run_task.py <task> [--tool claude|codex] [--rules | --loop [--bugs LIST]] [--model M]
+    python3 -B run_task.py <task> [--tool claude|codex] [--rules | --loop LIST] [--model M]
                            [--dollars 8] [--minutes 45]
 
 The session gets the task and nothing else: no mention of helpers or of a check. It uses your own setup without
 connectors, in a new project with no remote. `--rules` adds rules.md as the project's rules file, with the guides beside
-it, so nothing in your own setup changes. `--loop` adds loop.md instead, and `--bugs` a copy of a bug list."""
+it, so nothing in your own setup changes. `--loop` adds loop.md instead, with a copy of that bug list."""
 import argparse, json, os, re, shutil, signal, subprocess, sys, tempfile, time, tomllib
 from pathlib import Path
 
@@ -37,7 +37,7 @@ def prepare(task, tool, rules, base, bugs=None):
         text = (HERE / rules).read_text().replace(f'~/.agents/skills/{GUIDES}', str(base / 'skills' / GUIDES))
         if bugs:
             shutil.copy(bugs, base / 'bug-list.md')
-            text += f"- The bug list is {base / 'bug-list.md'}.\n"
+            text = text.replace('~/.agents/bug-list.md', str(base / 'bug-list.md'))
         (work / RULES_FILE[tool]).write_text('## Sub-agents\n\n' + text.replace('listed below', 'my sub-agent rules ask for'))
     for step in (['init', '-qb', 'main'], ['add', '-A'], ['commit', '-qm', 'Start']):
         subprocess.run(['git', '-C', work, *step], check=True, env=session_env())
@@ -120,24 +120,21 @@ def main():
     parser.add_argument('--tool', choices=RULES_FILE, default='claude')
     added = parser.add_mutually_exclusive_group()
     added.add_argument('--rules', action='store_const', const='rules.md')
-    added.add_argument('--loop', action='store_const', const='loop.md', dest='rules')
-    parser.add_argument('--bugs', type=Path)
+    added.add_argument('--loop', type=Path, metavar='LIST')
     parser.add_argument('--model')
     parser.add_argument('--dollars', type=float, default=8)
     parser.add_argument('--minutes', type=float, default=45)
     options = parser.parse_args()
-    if options.bugs and options.rules != 'loop.md':
-        parser.error('--bugs needs --loop')
     for closed in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(closed, lambda *_: sys.exit('stopped'))
 
     base, began = Path(tempfile.mkdtemp(prefix='work-')).resolve(), time.time()
     print(f'kept in: {base}', flush=True)
-    work, log = prepare(options.task, options.tool, options.rules, base, options.bugs), base / 'session.jsonl'
+    work, log = prepare(options.task, options.tool, 'loop.md' if options.loop else options.rules, base, options.loop), base / 'session.jsonl'
     # Helpers may still be working after the lead's last turn, so the time limit above is the only cap.
     servers = run_session(command(options.tool, TASKS[options.task][1] + NO_PLAN, work, options), work, log, options.minutes,
                           CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS='0')
-    record = {'task': options.task, 'tool': options.tool, 'setup': {None: 'today', 'rules.md': 'new', 'loop.md': 'loop with list' if options.bugs else 'loop'}[options.rules],
+    record = {'task': options.task, 'tool': options.tool, 'setup': 'loop' if options.loop else 'new' if options.rules else 'today',
               'minutes': round((time.time() - began) / 60, 1), 'servers stopped': servers, 'checks': {}}
     try:
         done = next((e for e in reversed(list(read_log(log))) if e.get('type') in ('result', 'turn.completed')), {})

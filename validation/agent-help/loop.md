@@ -1,1 +1,2 @@
 - When you have built or changed something, follow ~/.agents/skills/se-swarm/references/find-fix-verify.md before you report. Skip it only for a small change that doesn't touch payments, sign-in or saved data. Its rule on how many agents to use replaces every other limit on agents.
+- The bug list is ~/.agents/bug-list.md. Create it if it isn't there.

@@ -25,8 +25,10 @@ A finder:
 1. **Predicts.** From the request alone, it writes down what should happen in each case before it tries any.
 2. **Uses it like its users.** A page in a real browser at phone size, a tool from the command line. Sending requests to the
    server is not enough, because a person presses what is on the screen at that moment. It tries:
-   - every button twice at the same spot, both fast and just after the page has changed, also on a slow connection
-   - Back, reload, two windows, two people at once, and Back after signing out
+   - every button twice at the same spot: fast, one second later and two seconds later, also on a slow connection
+   - Back, reload, two windows, two people at once, and Back after signing out. Playwright and Puppeteer turn off the
+     browser's memory of earlier pages, so Back looks safe when it isn't: start Chrome without their
+     `--disable-back-forward-cache` switch (`ignore_default_args` or `ignoreDefaultArgs`)
    - odd, long, empty and wrong input, and the edges of every rule in the request
    - stopping it halfway and starting it again
 3. **Then reads the bug list**, and tries each kind that could apply. Not earlier, or it only finds what it already knows.
@@ -36,10 +38,10 @@ A finder:
 
 ## 2. Fix
 
-Merge double reports and give the whole list to one new agent, the fixer, most serious first. Small bugs stay on the list.
-Add a second fixer only for bugs in separate files. For each bug, the fixer runs the finder's script, repairs the cause,
-adds a check that failed before, and answers "repaired" or "not a bug" with proof. Finders may question each other's bugs the
-same way. The requirement decides, not the number of votes.
+Merge double reports and give the whole list to one new agent, the fixer, most serious first. Small bugs stay on the
+list. Add a second fixer only for bugs in separate files. For each bug, the fixer runs the finder's script, repairs
+the cause (a short delay only hides it), adds a check that failed before, and answers "repaired" or "not a bug" with
+proof. Finders may question each other's bugs the same way. The requirement decides, not the number of votes.
 
 ## 3. Verify
 
