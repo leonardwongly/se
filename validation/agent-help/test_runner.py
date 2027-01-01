@@ -105,19 +105,19 @@ class Runner(unittest.TestCase):
     def test_each_setup_gets_its_own_rules_and_list(self):
         bugs = self.base / 'mine.md'
         bugs.write_text('- a kind of bug\n')
-        for name, rules, listed in (('today', None, None), ('loop', 'loop.md', None), ('list', 'loop.md', bugs)):
+        for name, rules, listed in (('today', None, None), ('new', 'rules.md', None), ('loop', 'loop.md', bugs)):
             with self.subTest(name):
                 base = self.base / name
                 base.mkdir()
                 given = run_task.prepare('small', 'claude', rules, base, listed) / 'CLAUDE.md'
                 self.assertEqual(given.exists(), bool(rules))
                 if rules:
-                    text, guide = given.read_text(), base / 'skills/se-swarm/references/find-fix-verify.md'
+                    text, guide = given.read_text(), base / 'skills/se-swarm/references' / ('find-fix-verify.md' if listed else 'helpers.md')
                     self.assertNotIn('~/.agents', text)
                     self.assertIn(str(guide), text)
                     self.assertTrue(guide.is_file())
                     self.assertEqual(str(base / 'bug-list.md') in text, bool(listed))
-        (self.base / 'list/bug-list.md').write_text('changed by the run')
+        (self.base / 'loop/bug-list.md').write_text('changed by the run')
         self.assertEqual(bugs.read_text(), '- a kind of bug\n')
 
     def test_finds_the_last_report_when_an_empty_turn_follows(self):
