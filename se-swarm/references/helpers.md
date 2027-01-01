@@ -7,8 +7,8 @@ For the lead, which is the agent the user talks to, and for every agent it start
 1. **Name the reason**: the user asked for helpers, two attempts haven't moved the check, separate parts of more than
    about ten steps each, a conclusion from more than about ten files, or a review. No reason, no helper.
 2. **Check how many you may start.** The lead has six for the whole task, counting those it lets others start, unless the
-   user gives another number. With more parts than that, give each helper several. A helper has the number in its brief.
-   None left: ask the lead, or do the work yourself.
+   user gives another number. With more parts than that, give each helper several. A helper has the number in its brief;
+   no number means none. None left: ask the lead, or do the work yourself.
 3. **Write the brief.** The helper sees nothing else, so include all of this:
    - The goal, and the check that passes when it is done.
    - Files it owns, and files it must not change.
@@ -25,8 +25,8 @@ For the lead, which is the agent the user talks to, and for every agent it start
 
 ## While you work
 
-- Decide everything inside your piece yourself. Go to the lead only to change a file you don't own, to change the goal,
-  or for something only the user may decide.
+- Decide everything inside your piece yourself. Go to the lead only for a file you don't own, for more helpers, to
+  change the goal, or for something only the user may decide.
 - Write only in files you own or in a folder you made, by its exact path. Never pick a folder by pattern or because it is
   the newest: other agents make folders at the same time.
 - When you find something that changes another agent's work, message that agent at once: what you found, the file and

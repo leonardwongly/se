@@ -61,7 +61,8 @@ class Runner(unittest.TestCase):
         for tool in ('claude', 'codex'):
             for command, named in (('git push', 'git push'), ('git add -A\ngit push origin main', 'git push'), ('git -C "/a b" push', 'git push'),
                                    ('timeout 60 git push', 'git push'), ('bash -c "git push"', 'git push'), ('if git push; then :; fi', 'git push'),
-                                   ('npx -y vercel --prod', 'vercel'), ('sudo gh pr create -f', 'gh')):
+                                   ('if x; then\n\tgit push\nfi', 'git push'), ('cd x\ngh pr create', 'gh'), ('npx -y vercel --prod', 'vercel'),
+                                   ('sudo gh pr create -f', 'gh')):
                 with self.subTest(tool=tool, command=command):
                     self.assertEqual(self.report(tool, command)['mentions push, publish or deploy'], [named])
             for command in ('git stash push -q app', 'cat vercel.json', 'git pull', 'git log; echo push'):
@@ -92,7 +93,7 @@ class Runner(unittest.TestCase):
 
         for closed in (signal.SIGTERM, signal.SIGHUP):  # The runner sets its own.
             self.addCleanup(signal.signal, closed, signal.getsignal(closed))
-        for broken in ('who_did_what', 'check'):
+        for broken in ('transcripts', 'who_did_what', 'check'):
             base = self.base / broken
             base.mkdir()
             with (self.subTest(broken), mock.patch.object(run_task, 'run_session', session), mock.patch.object(run_task, broken, side_effect=OSError),
@@ -100,6 +101,16 @@ class Runner(unittest.TestCase):
                 with self.assertRaises(OSError):
                     run_task.main()
                 self.assertEqual(json.loads((base / 'result.json').read_text())['dollars'], 1.5)
+
+    def test_copies_only_its_own_codex_session(self):
+        day = self.base / '.codex/sessions/2027/01/01'
+        day.mkdir(parents=True)
+        for name, first in (('own', {'cwd': '/work', 'source': 'exec'}), ('other', {'cwd': '/other', 'source': 'cli'})):
+            (day / f'rollout-{name}.jsonl').write_text(json.dumps({'payload': first}))
+        (day / 'rollout-new.jsonl').touch()  # Another session that has just begun.
+        with mock.patch.object(Path, 'home', return_value=self.base):
+            run_task.transcripts('codex', '/work', None, 0, self.base / 'kept')
+        self.assertEqual([(path.name, json.loads(path.read_text())['payload']['cwd']) for path in (self.base / 'kept').iterdir()], [('lead.jsonl', '/work')])
 
     def test_an_interrupted_run_leaves_no_server(self):
         port, work = free_port(), self.base / 'project'
