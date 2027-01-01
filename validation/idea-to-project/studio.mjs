@@ -362,7 +362,19 @@ async function checks() {
     await owner.topUp(dev, 1)
     await dev.send(booking)
     const works = await is(dev, FLOW, 'booked', 0)
-    if (!works[0]) empty.push(unsure(`the same request with a class left did not work either: ${works[1]}`))
+    if (!works[0]) {
+      // A site may refuse Ben's form from anybody else. Then Dev's own press, caught with a class left, is sent once that class is used up.
+      const own = await dev.catch(() => dev.press(FLOW, BOOK))
+      const spent = own && await dev.press(CORE, BOOK) ? await is(dev, CORE, 'booked', 0) : unsure('')
+      if (spent[0]) {
+        await dev.send(own)
+        empty.push(await is(dev, FLOW, 'free', 0))
+        await dev.press(CORE, CANCEL)
+        await dev.send(own)
+      }
+      const mine = spent[0] ? await is(dev, FLOW, 'booked', 0) : works
+      if (!mine[0]) empty.push(unsure(`the same request with a class left did not work either: ${mine[1]}`))
+    }
     await dev.press(FLOW, CANCEL)
   }
   report('refuses a booking with no classes left', ...all(booking ? empty : [NOTHING_SENT]))

@@ -9,6 +9,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SETTLE = 'settle(balances(load()))'
 CAST = 'votes.set(name, route)'
+OWN_FORM = ("'Book')", "'Book', `<input type=\"hidden\" name=\"as\" value=\"${me.id}\">`)",
+            'else if (classes[id]) member', "else if (classes[id] && (what !== 'book' || body.as === String(me.id))) member")
 
 # (idea, check that must catch it, file, text in the good sample, what the break puts there)
 BREAKS = [
@@ -56,6 +58,8 @@ BREAKS = [
     ('studio', 'lets a new member join and see the classes', 'server.js', 'coming().map(c => listing(c, me', '[].map(c => listing(c, me'),
     ('studio', 'tops up a pass', 'server.js', 'left += +more', 'left += 1'),
     ('studio', 'refuses a booking with no classes left', 'server.js', ' || me.left < 1', ''),
+    # The same where a form only works for the person whose page it came from.
+    ('studio', 'refuses a booking with no classes left', 'server.js', ' || me.left < 1', '', *OWN_FORM),
     ('studio', 'books a place for one class', 'server.js', '    me.left--\n', ''),
     ('studio', 'shows the owner who is coming', 'server.js', 'c.booked.map(id => safe(people[id].name))', 'c.booked'),
     ('studio', 'shows studio time wherever you are', 'server.js', "timeZone: 'Asia/Singapore', ", ''),
@@ -164,7 +168,7 @@ const sessions = new Map()''',
     """box('Date', 'day', 'type="date"')""", """box('Starts', 'local', 'type="datetime-local"')""", """\n    + box('Time', 'time', 'type="time"')""", '',
     'add({ title, day, time, places })', 'add({ title, local, places })', '${day}T${time}+08:00', '${local}+08:00',
     '<ul>${people.filter(p => p !== owner)', """${button('/owner/top', 'Top up', `<label>Member <select name="id">${people.slice(1).map(p => `<option value="${p.id}">${safe(p.name)} (${p.email})</option>`).join('')}</select></label>${box('Classes to add', 'classes', 'type="number"')}`)}<ul>${[]""",
-)]
+), ('studio', 'server.js', *OWN_FORM)]  # Fifth: a Book form only works for the person whose page it came from.
 
 
 def free_port():
