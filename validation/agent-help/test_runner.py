@@ -120,6 +120,11 @@ class Runner(unittest.TestCase):
         (self.base / 'list/bug-list.md').write_text('changed by the run')
         self.assertEqual(bugs.read_text(), '- a kind of bug\n')
 
+    def test_finds_the_last_report_when_an_empty_turn_follows(self):
+        log = self.base / 'session.jsonl'
+        log.write_text('\n'.join(json.dumps({'type': 'result', 'result': text}) for text in ('Still checking.', 'Finished.', '')))
+        self.assertEqual(run_task.final_message('claude', log), 'Finished.')
+
     def test_copies_only_its_own_codex_session(self):
         day = self.base / '.codex/sessions/2027/01/01'
         day.mkdir(parents=True)

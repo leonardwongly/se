@@ -103,7 +103,8 @@ def who_did_what(keep):
 def final_message(tool, log):
     events = list(read_log(log))
     if tool == 'claude':
-        return next((event.get('result') or '' for event in reversed(events) if event.get('type') == 'result'), '')
+        # The last turn can be an empty one.
+        return next((event['result'] for event in reversed(events) if event.get('type') == 'result' and event.get('result')), '')
     return next((e['item']['text'] for e in reversed(events) if e.get('item', {}).get('type') == 'agent_message'), '')
 
 
