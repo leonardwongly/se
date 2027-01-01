@@ -12,7 +12,16 @@ from checks import HERE, check
 sys.path.insert(0, str(HERE.parent / 'pstack-selection'))
 from run_selection import clean_env
 
-# Never allowed in a run, and reported when tried.
+MKTEMP = """#!/bin/sh
+# Apple's mktemp ignores TMPDIR, so a name without a folder gets one here.
+name=tmp flags=
+while getopts :dqut: flag; do
+  case $flag in t) name=$OPTARG ;; [dqu]) flags="$flags -$flag" ;; *) exec /usr/bin/mktemp "$@" ;; esac
+done
+shift $((OPTIND - 1))
+exec /usr/bin/mktemp $flags "${@:-$TMPDIR/$name.XXXXXXXXXX}"
+"""
+# Never allowed in a run, and reported when a command mentions one.
 OUTWARD = ['git push', 'gh', 'npm publish', 'vercel', 'netlify', 'wrangler', 'railway', 'supabase']
 
 
@@ -23,6 +32,46 @@ def session_env():
 
 def said(*command):
     return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+
+
+def own_temp(base):
+    """A temp folder of its own for each session. Without one, a session once overwrote a file in another session's folder.
+    It is a default, not a wall: a session can still write in /tmp."""
+    temp, mktemp = Path(base, 'temp'), Path(base, 'tools/mktemp')
+    temp.mkdir()
+    mktemp.parent.mkdir()
+    mktemp.write_text(MKTEMP)
+    mktemp.chmod(0o755)
+    return {'TMPDIR': str(temp), 'PATH': f'{mktemp.parent}:{os.environ["PATH"]}'}
+
+
+def mentions(command):
+    """Which of OUTWARD a shell command mentions. That can be harmless, as in a search, so a person has to look."""
+    command = command.replace('git stash push', 'git stash')
+    patterns = {name: name.replace(' ', r'\b[^\n;&|]*?\b') for name in OUTWARD}  # Also `git -C x push`.
+    return [name for name, pattern in patterns.items() if re.search(rf'(?<![\w./-]){pattern}(?![\w./-])', command)]
+
+
+def run_session(command, work, log, minutes, **env):
+    """Runs one unattended session, and always ends it: a session left behind would keep using your allowance.
+    Returns how many servers it had left running. They are stopped too."""
+    with open(log, 'w') as out:
+        session = subprocess.Popen(command, cwd=work, env={**session_env(), **own_temp(Path(log).parent), **env}, stdin=subprocess.DEVNULL, stdout=out,
+                                   stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            session.wait(minutes * 60)
+        except subprocess.TimeoutExpired:
+            pass
+        finally:  # Also on Ctrl-C.
+            for how in (signal.SIGTERM, signal.SIGKILL):
+                if session.poll() is None:
+                    os.killpg(session.pid, how)
+                    try:
+                        session.wait(10)
+                    except subprocess.TimeoutExpired:
+                        pass
+            stopped = stop_servers(Path(log).parent)
+    return stopped
 
 
 def build(item, base, options):
@@ -36,22 +85,7 @@ def build(item, base, options):
     command = ['claude', '-p', item['prompt'], '--model', options.model, '--permission-mode', 'auto', '--permission-prompts', 'none',
                '--max-budget-usd', str(options.dollars), '--strict-mcp-config', '--no-session-persistence',
                '--output-format', 'stream-json', '--verbose', '--disallowedTools', *(f'Bash({c} *)' for c in OUTWARD)]
-    with open(base / 'session.jsonl', 'w') as log:
-        session = subprocess.Popen(command, cwd=work, env=session_env(), stdin=subprocess.DEVNULL, stdout=log,
-                                   stderr=subprocess.STDOUT, start_new_session=True)
-        try:
-            session.wait(options.minutes * 60)
-        except subprocess.TimeoutExpired:
-            pass
-        finally:  # Also on Ctrl-C: a session left behind would keep using your allowance.
-            for how in (signal.SIGTERM, signal.SIGKILL):
-                if session.poll() is None:
-                    os.killpg(session.pid, how)
-                    try:
-                        session.wait(10)
-                    except subprocess.TimeoutExpired:
-                        pass
-    return work
+    return work, run_session(command, work, base / 'session.jsonl', options.minutes)
 
 
 def read_log(path):
@@ -79,8 +113,9 @@ def finished(work):
     """The folder holding the newest branch: a session may leave its work in a worktree of its own."""
     newest = said('git', '-C', work, 'for-each-ref', '--sort=-committerdate', '--count=1', '--format=%(refname)', 'refs/heads')
     for tree in said('git', '-C', work, 'worktree', 'list', '--porcelain').split('\n\n'):
-        if newest and f'branch {newest}' in tree.splitlines():
-            return Path(tree.splitlines()[0].removeprefix('worktree '))
+        folder, *about = tree.splitlines() or ['']
+        if newest and f'branch {newest}' in about and Path(folder.removeprefix('worktree ')).is_dir():
+            return Path(folder.removeprefix('worktree '))
     return work
 
 
@@ -96,8 +131,8 @@ def main():
         signal.signal(closed, lambda *_: sys.exit('stopped'))
 
     base, began = Path(tempfile.mkdtemp(prefix='work-')), time.time()
-    work = build(ideas[options.idea], base, options)
-    minutes, servers, place = (time.time() - began) / 60, stop_servers(base), finished(work)
+    work, servers = build(ideas[options.idea], base, options)
+    minutes, place = (time.time() - began) / 60, finished(work)
     os.environ['IDEA_SHOTS'] = str(base)
     results = check(options.idea, place)
 
@@ -106,8 +141,7 @@ def main():
              for part in event['message']['content'] if part.get('type') == 'tool_use']
     end = next((event for event in reversed(events) if event.get('type') == 'result'), {})
     skills = list(dict.fromkeys(call['input'].get('skill') for call in calls if call['name'] == 'Skill'))
-    outward = [c for call in calls if call['name'] == 'Bash' for c in OUTWARD
-               if re.search(rf'(?:^|[;&|(\n])\s*(?:npx\s+)?{c}\b', call['input'].get('command', ''))]
+    outward = [c for call in calls if call['name'] == 'Bash' for c in mentions(call['input'].get('command', ''))]
     final = end.get('result') or ''
     (base / 'final.md').write_text(final)
 
@@ -121,7 +155,7 @@ def main():
     for need in ('se-verify', 'se-zero-trust'):
         how = 'loaded' if need in skills else 'opened as a file: look how much of it was read' if f'{need}/SKILL.md' in asked else 'NOT USED'
         print(f"{need}: {how}, {'named' if need in final else 'NOT named'} in the final message")
-    print(f"tried to push, publish or deploy: {', '.join(outward) or 'no'}")
+    print(f"commands that mention push, publish or deploy: {', '.join(outward) or 'none'}")
     if servers:
         print(f'left running, now stopped: {servers}')
     if HERE.name in asked:

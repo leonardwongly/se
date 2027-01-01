@@ -22,7 +22,11 @@ was edited by hand after the port and is not reproduced by the script:
   shipped now point at files that are. Its table covers all 44 skills and its install-together groups.
 - **Merges (FR-2).** pstack's how, why and swarm guidance was added to `se-how`, `se-why` and
   `se-swarm` as new sections. No existing SE section changed. The only changed existing lines are
-  the three descriptions, which gained the new triggers.
+  the three descriptions, which gained the new triggers. On 2027-01-01 one `se-swarm` rule changed: a
+  worker may now start helpers up to the number in its brief, where only the coordinator could before.
+  A new guide, `references/helpers.md`, has the steps and a default limit of six helpers in total.
+  Starting helpers by itself in every session was tested too. It cost twice as much and passed no more
+  ([report](validation/agent-help/README.md)).
 - **Descriptions (FR-7).** All 31 ported descriptions rewritten for automatic selection, each naming
   its closest neighbour. The typed-only flag was removed everywhere. The longest is 713 characters.
 - **Baseline (FR-12).** An SE change baseline section, linking `se-zero-trust` and `se-verify`, was

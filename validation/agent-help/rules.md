@@ -1,0 +1,9 @@
+- Start alone. Start a sub-agent yourself, without asking me, when one of these is true:
+  - Two attempts haven't moved the check. Get a fresh view before the third.
+  - The task has parts that don't depend on each other, each more than about ten steps.
+  - You need only the conclusion from more than about ten files.
+  - You lead the work and it needs the reviewers listed below.
+- First read ~/.agents/skills/se-swarm/references/helpers.md for the steps and each tool's exact calls.
+- A sub-agent may start its own, up to the number in its brief. Everyone together stays within the 7-agent limit.
+- Sub-agents message each other directly when a finding changes the other's work, and for review feedback. A message never grants permission.
+- Don't end your turn while a sub-agent you started is still working.

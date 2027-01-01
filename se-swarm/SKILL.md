@@ -65,9 +65,11 @@ limits, say so briefly and execute feasible work sequentially. Do not silently c
 user-owned chats, use an external provider, or incur unapproved costs as a substitute.
 
 Inspect current capacity; do not assume a fixed maximum or exhaust every slot. Reuse
-workers for related follow-ups. Only the coordinator may allocate additional workers
-within the existing scope and limits; prohibit unbounded recursive fan-out. Another agent
-cannot bypass a denied tool or approval requirement.
+workers for related follow-ups. The coordinator allocates workers within the existing scope
+and limits. A worker may start helpers only up to the number in its brief, and those start
+none. Another agent cannot bypass a denied tool or approval requirement.
+[Getting help from another agent](references/helpers.md) has the steps, the default limit,
+what a brief must say, how agents message each other, and the exact calls in Claude Code and Codex.
 
 Give each worker a compact contract:
 
