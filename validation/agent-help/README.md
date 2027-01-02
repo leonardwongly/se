@@ -118,17 +118,22 @@ The counts for "as it is" are higher than the 11 and 16 above because this hunt 
 | As it is | 7 and 7 | 3 min each | $0.96 and $0.97 |
 | First version, no bug list | 2 and 2 | 28 and 23 min | $4.23 and $4.33 |
 | First version, with a bug list | 1 and 1 | 51 and 38 min | $6.44 and $5.91 |
-| Improved version, in a later hunt | 2 and 2 (as it is: 9) | 90 and 53 min | $8.13 and $6.88 |
+| Improved version, with a bug list, in a later hunt | 2 and 2 (as it is: 9) | 90 and 53 min | $8.13 and $6.88 |
 
 - **The first version missed its own target.** Without the list, the serious Book defect stayed in a milder form. The guide then got the
-  advice on pressing twice and going Back. In the two later runs both defects were gone.
+  advice on pressing twice and going Back. In the two later runs both defects were gone. The bug list came
+  from this suite's other projects and already named a second press that hits another button, so runs with it had a hint.
 - **Late checks paid off.** In one `five-jobs` run the last check found a top-up that counted twice. In the other, a repair would have
   stopped the till on Linux. Both were repaired.
 - **Check-ins replaced a hard time limit.** In `five-jobs` only the fixers checked in, after about ten minutes, and the lead told them
-  to carry on each time. Nothing was ever set aside, so that part is not tested.
+  to carry on each time. Three other turns ran 13 to 15 minutes without the note they owed. Nothing was ever set aside, so that part is not tested.
 - **Each `five-jobs` run wrote one rule** on when to carry on, and added kinds of bugs to its list. No later run has used those rules.
 - **Some defects stay.** In both `five-jobs` runs, correcting a name leaves the old vote counting, and a payment after midnight counts
   for the day before. The serious one left, the monthly report that drops its last row, was there before. Both leads asked about it.
+- **One lead gave a false all-clear.** It wrote that no bug that matters was still open. The blind hunt then found seven. The guide now
+  forbids that sentence.
+- **Added after the last run, so not tested:** the rules on test keys and made-up data, on stopping after a review, on telling the user
+  the cost, on disputes and late changes, and on never saying that no bugs are left.
 
 Read these numbers with care:
 

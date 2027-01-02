@@ -71,7 +71,7 @@ none. Another agent cannot bypass a denied tool or approval requirement.
 [Getting help from another agent](references/helpers.md) has the steps, the default limit,
 what a brief must say, how agents message each other, and the exact calls in Claude Code and Codex.
 [Find, fix, verify](references/find-fix-verify.md) is the loop for finished work: agents hunt for bugs by using it,
-another agent repairs them, and the finders check each repair.
+another agent repairs them, and the finders check each repair. It costs several times as much as working without it.
 
 Give each worker a compact contract:
 
