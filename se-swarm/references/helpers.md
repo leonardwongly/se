@@ -31,7 +31,8 @@ For the lead, which is the agent the user talks to, and for every agent it start
   the newest: other agents make folders at the same time.
 - When you find something that changes another agent's work, message that agent at once: what you found, the file and
   line, and what to do differently.
-- Looking for bugs in finished work has its own steps: [Find, fix, verify](find-fix-verify.md). In any other review, send each
+- Looking for bugs in finished work has its own steps: [Find, fix, verify](find-fix-verify.md). Asked only for a review, stop
+  after its first step. In any other review, send each
   finding to the author with its evidence. The author answers "fixed" with the new check output, or "disagree" with
   evidence. After two rounds, the lead runs the check that settles it.
 - Suggest improvements you see outside your piece. The lead applies or declines each one in one line.
