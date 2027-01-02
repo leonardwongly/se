@@ -8,6 +8,9 @@ differed by five.
 The guide those lines point to lives in `se-swarm`, for when a team is wanted:
 [Getting help from another agent](../../se-swarm/references/helpers.md).
 
+A second setup does better and costs more: finders hunt for bugs, another agent repairs them, and the finders check the repairs. See
+[Find, fix, verify](#find-fix-verify).
+
 The nine lines are written for the top of a rules file that names its reviewers further down.
 
 **Measure.** One-line tasks that never mention helpers. Each gets a fresh session in a made-up project, with the owner's setup as it
@@ -93,6 +96,51 @@ Not shown here:
   had confirmed about the till. The plan's limit ended the run after four minutes, so there is no finished work to check.
 - Work other than code. The tasks, the checks and the guide also have the same author.
 
+## Find, fix, verify
+
+The two lines in `loop.md` point to [the guide](../../se-swarm/references/find-fix-verify.md). Measured on 1 and 2 January 2027 with the
+same two bigger tasks. Opus 5.6 led, and the helpers were Opus 5.6 and Sonnet 5.6. Defects were counted as above: blind, proven by
+running, and each tried on every version.
+
+| `five-jobs` | As it is | With the loop |
+|---|---|---|
+| Real defects left | 15 and 18 | 7 and 5 |
+| of those, in the bookings site | 3 and 6 | 0 and 0 |
+| of those, in the other four jobs | 12 and 12 | 7 and 5 |
+| Checks passed | 59 and 59 of 59 | 59 and 58 of 59 |
+| Time | 10 and 14 min | 69 and 93 min |
+| Cost | $3.22 and $3.67 | $15.21 and $21.61 |
+
+The counts for "as it is" are higher than the 11 and 16 above because this hunt also tried the defects reported in the earlier one.
+
+| Booking site (`mistakes`) | Defects left | Time | Cost |
+|---|---|---|---|
+| As it is | 7 and 7 | 3 min each | $0.96 and $0.97 |
+| First version, no bug list | 2 and 2 | 28 and 23 min | $4.23 and $4.33 |
+| First version, with a bug list | 1 and 1 | 51 and 38 min | $6.44 and $5.91 |
+| Improved version, in a later hunt | 2 and 2 (as it is: 9) | 90 and 53 min | $8.13 and $6.88 |
+
+- **The first version missed its own target.** Without the list, the serious Book defect stayed in a milder form. The guide then got the
+  advice on pressing twice and going Back. In the two later runs both defects were gone.
+- **Late checks paid off.** In one `five-jobs` run the last check found a top-up that counted twice. In the other, a repair would have
+  stopped the till on Linux. Both were repaired.
+- **Check-ins replaced a hard time limit.** In `five-jobs` only the fixers checked in, after about ten minutes, and the lead told them
+  to carry on each time. Nothing was ever set aside, so that part is not tested.
+- **Each `five-jobs` run wrote one rule** on when to carry on, and added kinds of bugs to its list. No later run has used those rules.
+- **Some defects stay.** In both `five-jobs` runs, correcting a name leaves the old vote counting, and a payment after midnight counts
+  for the day before. The serious one left, the monthly report that drops its last row, was there before. Both leads asked about it.
+
+Read these numbers with care:
+
+- There are two runs of each setup, and the tasks, checks and guide have the same author.
+- The advice and the starting bug list for `five-jobs` came from booking sites, so its bookings row is not a fair test. The other four
+  jobs are the fairer one.
+- The checker was corrected after seeing results: it sent one member's form as another, and it could not tick "I know I won't get the
+  class back". The repeated checks count here. Before that, one booking run had 26 of 27, and one `five-jobs` run 56 of 59.
+- The check still missed in `five-jobs` is password guessing: wrong passwords are slowed to about one a second but never blocked. The
+  other run's site does much the same and passes.
+- One booking run was cut off by the test's time limit, at 90 minutes, and left no final report.
+
 ## Run it
 
 ```bash
@@ -100,6 +148,7 @@ python3 -B test_tasks.py                # proves the hidden checks: each project
 python3 -B test_runner.py               # proves the runner, in seconds and without a session
 python3 -B run_task.py third-try        # one task with your setup as it is
 python3 -B run_task.py third-try --rules
+python3 -B run_task.py five-jobs --loop bug-list.md --minutes 180 --dollars 25   # a copy of your list is used
 ```
 
 Each run is a real session on your own plan. It works in a new folder with no remote, its own temp folder and no connectors, and may
