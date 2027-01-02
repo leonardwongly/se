@@ -43,9 +43,11 @@ Most of the time in this loop goes to waiting for commands, not to thinking. Eve
 - Scripts and test files that don't need each other run at the same time, each with its own port, data and folder, up to
   the number of fast cores. Time a check alone when it measures speed.
 - Never `sleep` until something is probably done. Wait for the event itself: the line in the log, the answer, the exit.
-  While a long command runs in the background, do the next thing.
+  Give each wait a time limit that stops the command and says which one hung. While a long command runs in the
+  background, do the next thing.
 - A pause the product makes on purpose, such as after wrong passwords, is a setting or uses a clock the test can move.
-  Scripts shorten it. One script proves the real length.
+  The builder or the fixer adds that, never a finder, and it can't be changed from outside the server. Scripts shorten the
+  pause. One script proves the real length.
 - A test command that stays open after its last test has something left running, such as a timer. Close that.
 - Before running a slow script a second time, find out what it waits for, and remove that.
 
@@ -82,24 +84,30 @@ A finder:
 
 Start one new agent, the fixer, as soon as the first finder reports a bug. Don't wait for the other finders: send it each
 later report when it comes. It merges double reports and always takes the most serious open bug next. Small bugs stay on
-the list. Add a second fixer only for bugs in separate files. For each bug, the fixer runs the finder's script, repairs
+the list. Fixers commit to a new branch, never to the user's main one; without Git, the lead first makes a copy of the
+project with a repository of its own. Add a second fixer only for bugs in separate files, in a worktree and on a branch of
+its own. The lead merges the two before the last check. For each bug, the fixer runs the finder's script, repairs
 the cause (a short delay only hides it), adds a check that failed before, and answers "repaired" or "not a bug" with
 proof. Finders may question each other's bugs the same way. The requirement decides, not the number of votes. If a finder
 still disagrees after the second answer, the user gets both sides in the report.
 
 ## 3. Verify
 
-The fixer commits each repair on its own. When all bugs of one finder are answered, it messages that finder the commit and
-the answers, and goes on with the next. The finder takes a fresh copy of that commit, runs its own scripts again and tries
-what is around each repair. It sends what is still broken, or new, to the fixer and to you. After the last repair, every
-finder runs all its scripts once more on the final commit, because a later repair can break an earlier one. Only then is a
-bug gone. The fixer's word, or yours, doesn't count. A change you make after that, however small, goes back to a finder
-too. After the last round, make no more changes, or report them as "not confirmed".
+The fixer commits each repair on its own. When all bugs of one finder are answered, it makes a fresh copy of that commit,
+cleaned as in step 1, messages that finder the folder, the commit and the answers, and goes on with the next. The finder
+runs its own scripts again and tries what is around each repair. It sends what is still broken, or new, to the fixer and
+to you.
+
+When every finder has reported and nothing is left to repair, leaving out what was set aside or is disputed, you send
+every finder a clean copy of the final commit. Each runs all its scripts once more, because a later repair can break an
+earlier one. Only then is a bug gone. The fixer's word, or yours, doesn't count. A change you make after that, however
+small, goes back to a finder too. After the last round, make no more changes, or report them as "not confirmed".
 
 ## 4. Again, or stop
 
-- Bugs that are still there, and new ones, go back to step 2. A round is one repair and its check. After three rounds for
-  the same finder, stop, add no more finders, and report what is open or untried. This wins over the next line.
+- Bugs that are still there, and new ones, go back to step 2. A round is the fixer's answers to one finder's bugs and
+  that finder's check of them. After three rounds with the same finder, stop repairing its bugs, add no more finders, do
+  the last check, and report what is open or untried. This wins over the next line.
 - Nobody tried some part, or the newest finder still found something that matters: add a finder with a new job.
 - The newest finder found nothing new and no bug is open: stop.
 - A check that was set aside doesn't hold up the end. It is reported as "not confirmed", never as fixed. A

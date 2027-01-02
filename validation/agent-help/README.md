@@ -163,9 +163,11 @@ on 2 January 2027 with the same starting bug list. One blind hunt tried every de
 - **Faster, and no clear change in quality.** Two runs of each can't show whether 5 and 8 is better than 9 and 6.
 - **The hunts can't be compared with each other.** This one found 9 and 6 where the earlier one found 7 and 5 in the same two projects,
   with fresh reviewers who also tried the defects reported before.
-- **The version not kept** had a fixer for each separate part, handed repairs over one finder at a time, and ran only the script of the
-  bug at hand. It was slower, so the guide went back. In each of its runs one hanging command held things up for 5 to 10 minutes, so chance may
+- **The version not kept** had a fixer for each separate part, which finished one finder's bugs before the next finder's and ran only the
+  script of the bug at hand. It was slower, so the guide went back. In each of its runs one hanging command held things up for 5 to 10 minutes, so chance may
   explain part of the gap. Identical runs differ by 8 to 24 minutes.
+- **Added after these runs, so not tested:** who cleans the later copies, the branch for repairs, the time limit on waits, and who starts
+  the last check. A review of the text asked for them.
 - **Side by side.** Each pair ran at the same time on one computer with 10 cores.
 - **The checker was corrected twice more:** it didn't know a button that says "I'm Ana", nor one that says "Cancel anyway". Before that,
   one of the faster runs had 57 of 59 and one of the runs not kept had 58.
