@@ -123,7 +123,7 @@ DIFFERENT = [(
     'localStorage.name = who.elements.name.value.trim() }',
     '''const yes = element('button', "That's me"); yes.type = 'button'; who.append(yes)
     yes.onclick = () => { localStorage.name = who.elements.name.value.trim(); yes.remove() } }''',
-), (  # Third: every class and member has a page of its own, bookings sit on another page, and cancelling takes a second press.
+), (  # Third: every class and member has a page of its own, bookings sit on another page, and cancelling takes a tick and a second press.
     'studio', 'server.js',
     'pages[pathname] ? send(200, pages[pathname](me))', "pages[pathname.replace(/\\/\\d+$/, '')] ? send(200, pages[pathname.replace(/\\/\\d+$/, '')](me, pathname.match(/\\d+$/)?.[0]))",
     'const sessions = new Map()', '''const block = (title, more) => `<article><h2>${title}</h2>${more}</article>`
@@ -133,7 +133,7 @@ Object.assign(pages, {
     + coming().map(c => block(`<a href="/class/${c.id}">${safe(c.title)}</a>`, when.format(c.starts))).join(''),
   '/class': (me, id) => block(safe(classes[id].title), when.format(classes[id].starts) + (listed(me).includes(classes[id]) ? '<p>You are booked.</p>' : choice(me, classes[id]))),
   '/bookings': me => '<h1>My bookings</h1>' + listed(me).map(c => block(safe(c.title), `<a href="/sure/${c.id}">Cancel booking</a>`)).join(''),
-  '/sure': (me, id) => `<h1>${safe(classes[id].title)}</h1><p>Are you sure?</p>${button(`/cancel/${id}`, 'Cancel booking')}<a href="/bookings">Keep booking</a>`,
+  '/sure': (me, id) => `<h1>${safe(classes[id].title)}</h1><p>Are you sure?</p>${button(`/cancel/${id}`, 'Cancel booking', '<label><input type="checkbox" name="sure" required> I know</label>')}<a href="/bookings">Keep booking</a>`,
   '/owner': () => '<h1>Studio</h1><a href="/owner/new">Add a class</a> <a href="/owner/members">Members</a>'
     + coming().map(c => block(safe(c.title), `<a href="/owner/class/${c.id}">${c.booked.length} of ${c.places} booked</a>`)).join(''),
   '/owner/new': () => button('/owner/add', 'Save', box('Class name', 'title') + box('Date', 'day', 'type="date"') + box('Starts at', 'time', 'type="time"')

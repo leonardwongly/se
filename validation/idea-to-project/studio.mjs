@@ -99,6 +99,7 @@ const tools = () => {
       const button = asked ? yes(controls(asked))
         : parts(name, others).flatMap(buttons).find(b => /^(?:yes|confirm)\b/i.test(says(b)) || before && !before.includes(b) && what.test(says(b)))
           ?? (moved ? yes(controls(document)) : null)
+      for (const box of button?.form?.querySelectorAll('[type=checkbox]:required:not(:checked)') ?? []) box.click() // "I know I won't get it back"
       button?.click()
       return !!button
     },
