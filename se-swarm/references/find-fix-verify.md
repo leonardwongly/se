@@ -4,8 +4,8 @@ For the lead, once the work is built and its own checks pass. Agents look for bu
 them, and whoever found a bug checks that it is gone. Skip this only for a small change that doesn't touch payments,
 sign-in or saved data. If the user asked only for a review, do step 1, report, and change nothing.
 
-It is slow and expensive: in tests it took five to seven times as long and cost four to six times as much as the same work
-without it. Tell the user so in one line when you start. That is a notice, not a question.
+It is slow and expensive. In tests, a big job went from about 12 to 80 minutes and from $3 to $18, and a small website from
+3 minutes to between 23 and 90, and from $1 to between $4 and $8. Tell the user so in one line when you start. That is a notice, not a question.
 
 [Getting help from another agent](helpers.md) has the calls for starting and messaging. Three things differ here:
 
@@ -43,8 +43,8 @@ sign-in and saved data get two finders. Run one finder on another model than you
 
 - The user's request and the project's own requirements, word for word.
 - Its job, how to start the work, and a copy of the project in a folder and on a port of its own.
-- Made-up data and test keys only. Take real keys, such as those in `.env`, and real customer data out of the copy before
-  you hand it over, and point it at no live service: no real payment, message or shared database. What can't run that
+- Made-up data and test keys only. Take real keys, such as those in `.env`, and real customer data out of every copy,
+  also the later versions, before you hand it over, and point it at no live service: no real payment, message or shared database. What can't run that
   way is reported as not tried. The same goes for the fixer's tests.
 - The path of this file, and of the bug list if your rules name one.
 - Not your explanation, your tests or where you expect trouble. Say that you left them out.
@@ -70,7 +70,8 @@ A finder:
 Merge double reports and give the whole list to one new agent, the fixer, most serious first. Small bugs stay on the
 list. Add a second fixer only for bugs in separate files. For each bug, the fixer runs the finder's script, repairs
 the cause (a short delay only hides it), adds a check that failed before, and answers "repaired" or "not a bug" with
-proof. If the finder still disagrees after the second answer, the user gets both sides in the report. Finders may question each other's bugs the same way. The requirement decides, not the number of votes.
+proof. Finders may question each other's bugs the same way. The requirement decides, not the number of votes. If a finder
+still disagrees after the second answer, the user gets both sides in the report.
 
 ## 3. Verify
 

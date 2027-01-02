@@ -126,7 +126,7 @@ The counts for "as it is" are higher than the 11 and 16 above because this hunt 
 - **Late checks paid off.** In one `five-jobs` run the last check found a top-up that counted twice. In the other, a repair would have
   stopped the till on Linux. Both were repaired.
 - **Check-ins replaced a hard time limit.** In `five-jobs` only the fixers checked in, after about ten minutes, and the lead told them
-  to carry on each time. Three other turns ran 13 to 15 minutes without the note they owed. Nothing was ever set aside, so that part is not tested.
+  to carry on each time. Four other turns ran 12 to 15 minutes without the note they owed. Nothing was ever set aside, so that part is not tested.
 - **Each `five-jobs` run wrote one rule** on when to carry on, and added kinds of bugs to its list. No later run has used those rules.
 - **Some defects stay.** In both `five-jobs` runs, correcting a name leaves the old vote counting, and a payment after midnight counts
   for the day before. The serious one left, the monthly report that drops its last row, was there before. Both leads asked about it.
