@@ -166,9 +166,10 @@ on 2 January 2027 with the same starting bug list. One blind hunt tried every de
 - **The version not kept** had a fixer for each separate part, which finished one finder's bugs before the next finder's and ran only the
   script of the bug at hand. It was slower, so the guide went back. In each of its runs one hanging command held things up for 5 to 10 minutes, so chance may
   explain part of the gap. Identical runs differ by 8 to 24 minutes.
-- **The guide changed after these runs.** Two reviews of the text added who cleans the later copies, the branch for the
-  work and the repairs, how two fixers work side by side, the time limit on waits, what counts as a round, and when the
-  last check starts.
+- **The guide changed after these runs.** Two reviews of the text added who cleans the later copies, the branch for the work and the
+  repairs, how two fixers work side by side, the time limit on waits, what counts as a round, and when the last check starts. Two
+  runs after the first of those reviews took 38 and 58 min, cost $10.81 and $14.56, and passed 59 of 59 checks each. Nobody hunted
+  for the defects left in them, and no run has used the changes from the second review.
 - **Side by side.** Each pair ran at the same time on one computer with 10 cores.
 - **The checker was corrected twice more:** it didn't know a button that says "I'm Ana", nor one that says "Cancel anyway". Before that,
   one of the faster runs had 57 of 59 and one of the runs not kept had 58.
