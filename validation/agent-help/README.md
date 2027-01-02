@@ -152,7 +152,7 @@ About 60% of a slow `five-jobs` run was waiting: for commands, for the last find
 checks could start. "Don't wait for what isn't needed" and the earlier hand-overs in steps 2 to 4 of the guide go after that. Measured
 on 2 January 2027 with the same starting bug list. One blind hunt tried every defect on the slow and the faster runs.
 
-| `five-jobs` with the loop | Before | Less waiting (the guide now) | Also tried, not kept |
+| `five-jobs` with the loop | Before | Less waiting (kept) | Also tried, not kept |
 |---|---|---|---|
 | Time | 69 and 93 min | 42 and 50 min | 49 and 70 min |
 | Cost | $15.21 and $21.61 | $13.81 and $15.73 | $12.93 and $18.14 |
@@ -166,8 +166,9 @@ on 2 January 2027 with the same starting bug list. One blind hunt tried every de
 - **The version not kept** had a fixer for each separate part, which finished one finder's bugs before the next finder's and ran only the
   script of the bug at hand. It was slower, so the guide went back. In each of its runs one hanging command held things up for 5 to 10 minutes, so chance may
   explain part of the gap. Identical runs differ by 8 to 24 minutes.
-- **Added after these runs, so not tested:** who cleans the later copies, the branch for repairs, the time limit on waits, and who starts
-  the last check. A review of the text asked for them.
+- **The guide changed after these runs.** Two reviews of the text added who cleans the later copies, the branch for the
+  work and the repairs, how two fixers work side by side, the time limit on waits, what counts as a round, and when the
+  last check starts.
 - **Side by side.** Each pair ran at the same time on one computer with 10 cores.
 - **The checker was corrected twice more:** it didn't know a button that says "I'm Ana", nor one that says "Cancel anyway". Before that,
   one of the faster runs had 57 of 59 and one of the runs not kept had 58.

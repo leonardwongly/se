@@ -82,14 +82,19 @@ A finder:
 
 ## 2. Fix
 
-Start one new agent, the fixer, as soon as the first finder reports a bug. Don't wait for the other finders: send it each
-later report when it comes. It merges double reports and always takes the most serious open bug next. Small bugs stay on
-the list. Fixers commit to a new branch, never to the user's main one; without Git, the lead first makes a copy of the
-project with a repository of its own. Add a second fixer only for bugs in separate files, in a worktree and on a branch of
-its own. The lead merges the two before the last check. For each bug, the fixer runs the finder's script, repairs
-the cause (a short delay only hides it), adds a check that failed before, and answers "repaired" or "not a bug" with
-proof. Finders may question each other's bugs the same way. The requirement decides, not the number of votes. If a finder
-still disagrees after the second answer, the user gets both sides in the report.
+Before the first repair, commit the built work to a new branch, without secrets, real data or changes of the user's that
+aren't part of it. Repairs go there too, never to the user's main branch. Without Git, do this in a copy of the project.
+
+Start one new agent, the fixer, as soon as the first finder reports a bug. Its brief has the path of this file. Don't
+wait for the other finders: send it each later report when it comes. It merges double reports and always takes the most
+serious open bug next. Small bugs stay on the list. Add a second fixer only for bugs in separate files, in a worktree
+and on a branch of its own. Then you merge the two and hand over the copies in step 3, so no finder gets half of the
+repairs.
+
+For each bug, the fixer runs the finder's script, repairs the cause (a short delay only hides it), adds a check that
+failed before, and answers "repaired" or "not a bug" with proof. Finders may question each other's bugs the same way.
+The requirement decides, not the number of votes. If a finder still disagrees after the second answer, the user gets
+both sides in the report.
 
 ## 3. Verify
 
@@ -98,10 +103,11 @@ cleaned as in step 1, messages that finder the folder, the commit and the answer
 runs its own scripts again and tries what is around each repair. It sends what is still broken, or new, to the fixer and
 to you.
 
-When every finder has reported and nothing is left to repair, leaving out what was set aside or is disputed, you send
-every finder a clean copy of the final commit. Each runs all its scripts once more, because a later repair can break an
-earlier one. Only then is a bug gone. The fixer's word, or yours, doesn't count. A change you make after that, however
-small, goes back to a finder too. After the last round, make no more changes, or report them as "not confirmed".
+The last check starts when every finder has reported, has checked every repair sent to it, and no bug is left that will
+still be repaired. Send every finder a clean copy of the final commit. Each runs all its scripts once more, because a
+later repair can break an earlier one. Only then is a bug gone. The fixer's word, or yours, doesn't count. Any change
+after that, however small and whoever makes it, needs a new last check. If the rounds are used up, make no more changes,
+or report them as "not confirmed".
 
 ## 4. Again, or stop
 
@@ -109,7 +115,7 @@ small, goes back to a finder too. After the last round, make no more changes, or
   that finder's check of them. After three rounds with the same finder, stop repairing its bugs, add no more finders, do
   the last check, and report what is open or untried. This wins over the next line.
 - Nobody tried some part, or the newest finder still found something that matters: add a finder with a new job.
-- The newest finder found nothing new and no bug is open: stop.
+- The newest finder found nothing new and no bug is open: do the last check, then stop.
 - A check that was set aside doesn't hold up the end. It is reported as "not confirmed", never as fixed. A
   proven bug whose repair was set aside is "still broken".
 
@@ -118,6 +124,7 @@ small, goes back to a finder too. After the last round, make no more changes, or
 - Never say that no bugs are left. Say what was tried and that nothing more was found: bugs did remain after every test run.
 - Tell the user first what is still broken and how to see it, and what is "not confirmed" and why. Then the questions, each
   with a recommendation, what nobody could try, and how many agents worked on it and what each one found.
+- Say where the repairs are, the branch or the folder, and that the user's own version doesn't have them until they are merged.
 - If your rules name a bug list, add each kind of bug that was proven: one line with the month, how often it was found, the
   kind, and how to set it off. No project names, people, code or data. Merge lines that say the same. Above 30 lines, drop
   the ones that were found longest ago.
