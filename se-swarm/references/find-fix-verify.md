@@ -4,11 +4,34 @@ For the lead, once the work is built and its own checks pass. Agents look for bu
 them, and whoever found a bug checks that it is gone. Skip this only for a small change that doesn't touch payments,
 sign-in or saved data.
 
-[Getting help from another agent](helpers.md) has the calls for starting and messaging. Two things differ here:
+[Getting help from another agent](helpers.md) has the calls for starting and messaging. Three things differ here:
 
 - **Only the lead starts agents.** Everyone else asks the lead.
 - **No fixed number.** Start an agent only for a job nobody has. A limit from the user wins. Before going above seven,
   you included, ask the user, and go on with the seven meanwhile.
+- **A check-in note is not a failed helper.** Continue the same agent by message, as often as the steps below need.
+
+## Check in, don't cut off
+
+A finder or fixer that isn't done after about ten minutes stops at a safe point, keeps its work, and ends its turn with a
+short note: what is confirmed, what is left, and what is new since its last note. The lead answers by message, and it goes
+on from there. Put this in every brief. Nobody else waits for it. A helper can't feel time pass: it runs `date` when it
+starts, after each message from the lead, and between steps. A command that could run past the ten minutes goes in
+the background, or is split.
+
+**New** is a bug proven, a repair shown to work or to fail, a case nobody had tried, or the reason something fails. **Not new**
+is the same case with the same result, more timings or sizes that all agree, work on the test script itself, or "still
+running".
+
+The lead first looks for a matching rule under "Carry on or set aside" in the bug list. Without one:
+
+- Something new: carry on.
+- Useful but slow: carry on with a smaller test, such as only the case that failed.
+- Nothing new in two notes in a row: set that one check aside and go on with everything else. No rule overrides this. A
+  third failed repair of the same bug, or a third note in a row with new cases but no bug, counts as this too.
+
+Never set aside a check on payments, sign-in or saved data, whatever a rule says. Try it another way. If that gets stuck
+too, ask the user and go on with the rest meanwhile. Without an answer by the end, finish, and put it first in the report.
 
 ## 1. Find
 
@@ -51,14 +74,20 @@ back to a finder too.
 
 ## 4. Again, or stop
 
-- Bugs that are still there, and new ones, go back to step 2. Stop after three rounds.
+- Bugs that are still there, and new ones, go back to step 2. After three rounds, stop,
+  add no more finders, and report what is open or untried. This wins over the next line.
 - Nobody tried some part, or the newest finder still found something that matters: add a finder with a new job.
 - The newest finder found nothing new and no bug is open: stop.
+- A check that was set aside doesn't hold up the end. It is reported as "not confirmed", never as fixed. A
+  proven bug whose repair was set aside is "still broken".
 
 ## 5. Report and learn
 
-- Tell the user first what is still broken and how to see it. Then the questions, each with a recommendation, what nobody
-  could try, and how many agents worked on it and what each one found.
+- Tell the user first what is still broken and how to see it, and what is "not confirmed" and why. Then the questions, each
+  with a recommendation, what nobody could try, and how many agents worked on it and what each one found.
 - If your rules name a bug list, add each kind of bug that was proven: one line with the month, how often it was found, the
   kind, and how to set it off. No project names, people, code or data. Merge lines that say the same. Above 30 lines, drop
   the ones that were found longest ago.
+- In the same file, under "Carry on or set aside", add what the check-ins taught, in the same form: "2027-01, once: carry on
+  when <what the note showed>. <What came of it.>" Write a rule only from what happened next: carrying on did or didn't
+  show something new, or a check set aside did hide a bug. Correct a rule that turned out wrong. Keep 15 at most.

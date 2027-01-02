@@ -139,7 +139,7 @@ def main():
     try:
         done = next((e for e in reversed(list(read_log(log))) if e.get('type') in ('result', 'turn.completed')), {})
         record |= {'dollars': round(done.get('total_cost_usd', 0), 2), 'usage': done.get('modelUsage') or done.get('usage'),
-                   'ended': done.get('subtype') or done.get('type'), 'final': final_message(options.tool, log)}
+                   'ended': 'cut off at the time limit' if time.time() - began >= options.minutes * 60 else done.get('subtype') or done.get('type'), 'final': final_message(options.tool, log)}
         transcripts(options.tool, work, log, began, base / 'transcripts')
         record['agents'] = who_did_what(base / 'transcripts')
         os.environ['IDEA_PORT'] = str(free_port())  # Runs side by side must not visit each other's pages.

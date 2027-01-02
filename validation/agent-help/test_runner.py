@@ -102,6 +102,22 @@ class Runner(unittest.TestCase):
                     run_task.main()
                 self.assertEqual(json.loads((base / 'result.json').read_text())['dollars'], 1.5)
 
+    def test_says_when_the_time_limit_cut_it_off(self):
+        def session(command, work, log, minutes, **env):  # An earlier turn ended well, so the log alone says "success".
+            Path(log).write_text(json.dumps({'type': 'result', 'subtype': 'success', 'result': 'Still checking.'}))
+            return 0
+
+        for closed in (signal.SIGTERM, signal.SIGHUP):  # The runner sets its own.
+            self.addCleanup(signal.signal, closed, signal.getsignal(closed))
+        for minutes, ended in (('0', 'cut off at the time limit'), ('45', 'success')):
+            base = self.base / minutes
+            base.mkdir()
+            with (self.subTest(minutes), mock.patch.object(run_task, 'run_session', session), mock.patch.object(run_task, 'check', return_value=[]),
+                  mock.patch.object(tempfile, 'mkdtemp', return_value=str(base)),
+                  mock.patch.object(sys, 'argv', ['run_task.py', 'small', '--minutes', minutes])):
+                run_task.main()
+                self.assertEqual(json.loads((base / 'result.json').read_text())['ended'], ended)
+
     def test_each_setup_gets_its_own_rules_and_list(self):
         bugs = self.base / 'mine.md'
         bugs.write_text('- a kind of bug\n')
