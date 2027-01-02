@@ -54,7 +54,7 @@ const inPage = () => {
       return false
     },
     // Some pages ask whether you are the person already using that name.
-    confirmMe: () => buttons(document).find(b => /(?:that.?s|it.?s|this is) me\b|^\s*yes\b|continue as/i.test(says(b)))?.click(),
+    confirmMe: () => buttons(document).find(b => /(?:that.?s|it.?s|this is) me\b|^\s*yes\b|^\s*I.?m (?!not\b|new\b|some)|continue as/i.test(says(b)))?.click(),
     // Fills in only the route, as a person in a hurry would. The other boxes follow only if that was not enough.
     add(title, everything) {
       const field = routeField(), form = field.closest('form')

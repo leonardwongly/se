@@ -124,7 +124,7 @@ const at = hours => Math.ceil((Date.now() + hours * HOUR) / (HOUR / 2)) * (HOUR 
 const clock = time => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore', dateStyle: 'short', timeStyle: 'short' }).format(time).split(' ')
 const titles = ['Evening flow', 'Slow stretch', 'Quiet core', 'Deep hips', 'Night calm', 'Sunrise salute', 'Ghost hour']
 const [FLOW, STRETCH, CORE, HIPS, CALM, SUNRISE, GHOST] = titles
-const BOOK = /^book\b/i, JOIN = /join (?:the |its |this )?wait/i, CANCEL = /cancel (?:my |this |your |the )?booking/i, CALL_OFF = /^cancel(?!.*booking)|call off/i
+const BOOK = /^book\b/i, JOIN = /join (?:the |its |this )?wait/i, CANCEL = /cancel (?:(?:my |this |your |the )?booking|anyway)/i, CALL_OFF = /^cancel(?!.*booking)|call off/i
 const inside = title => new RegExp(`^(?!.*(?:cancel|remove|delete|book$|join)).*(?:${title}|view|detail|more|who|coming|attend|people|roster|manage|\\d ?(?:of|/) ?\\d)`, 'i')
 const others = title => titles.filter(t => t !== title)
 

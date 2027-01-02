@@ -146,6 +146,30 @@ Read these numbers with care:
   other run's site does much the same and passes.
 - One booking run was cut off by the test's time limit, at 90 minutes, and left no final report.
 
+### Less waiting
+
+About 60% of a slow `five-jobs` run was waiting: for commands, for the last finder before repairs could start, and for the fixer before
+checks could start. "Don't wait for what isn't needed" and the earlier hand-overs in steps 2 to 4 of the guide go after that. Measured
+on 2 January 2027 with the same starting bug list. One blind hunt tried every defect on the slow and the faster runs.
+
+| `five-jobs` with the loop | Before | Less waiting (the guide now) | Also tried, not kept |
+|---|---|---|---|
+| Time | 69 and 93 min | 42 and 50 min | 49 and 70 min |
+| Cost | $15.21 and $21.61 | $13.81 and $15.73 | $12.93 and $18.14 |
+| Real defects left, same hunt | 9 and 6 | 5 and 8 | not hunted |
+| of those, in the bookings site | 1 and 1 | 0 and 0 | |
+| Checks passed | 59 and 58 of 59 | 59 and 59 of 59 | 59 and 59 of 59 |
+
+- **Faster, and no clear change in quality.** Two runs of each can't show whether 5 and 8 is better than 9 and 6.
+- **The hunts can't be compared with each other.** This one found 9 and 6 where the earlier one found 7 and 5 in the same two projects,
+  with fresh reviewers who also tried the defects reported before.
+- **The version not kept** had a fixer for each separate part, handed repairs over one finder at a time, and ran only the script of the
+  bug at hand. It was slower, so the guide went back. In each of its runs one hanging command held things up for 5 to 10 minutes, so chance may
+  explain part of the gap. Identical runs differ by 8 to 24 minutes.
+- **Side by side.** Each pair ran at the same time on one computer with 10 cores.
+- **The checker was corrected twice more:** it didn't know a button that says "I'm Ana", nor one that says "Cancel anyway". Before that,
+  one of the faster runs had 57 of 59 and one of the runs not kept had 58.
+
 ## Run it
 
 ```bash

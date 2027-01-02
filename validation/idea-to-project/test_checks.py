@@ -117,11 +117,11 @@ DIFFERENT = [(
     '<button>Add route', '<label>Distance in km (optional) <input name="km" pattern="[0-9.]*"></label> <button>Add route',
     '</form>\n<ul', '</form></dialog>\n<ul', 'add.reset() }', 'add.reset(); add.parentElement.close() }',
     "`${votes} ${votes === 1 ? 'vote' : 'votes'}${winning ? ', winning' : ''}`", 'votes',
-), (  # Second: a note is required for each route, and the name only counts after pressing "That's me".
+), (  # Second: a note is required for each route, and the name only counts after pressing "That's me" or "I'm Ana".
     'club', 'index.html',
     '<button>Add route', '<label>Note <input name="note" required></label> <button>Add route',
     'localStorage.name = who.elements.name.value.trim() }',
-    '''const yes = element('button', "That's me"); yes.type = 'button'; who.append(yes)
+    '''const yes = element('button', who.elements.name.value === 'Ben' ? "That's me" : `I'm ${who.elements.name.value}`); yes.type = 'button'; who.append(yes)
     yes.onclick = () => { localStorage.name = who.elements.name.value.trim(); yes.remove() } }''',
 ), (  # Third: every class and member has a page of its own, bookings sit on another page, and cancelling takes a tick and a second press.
     'studio', 'server.js',
@@ -133,7 +133,7 @@ Object.assign(pages, {
     + coming().map(c => block(`<a href="/class/${c.id}">${safe(c.title)}</a>`, when.format(c.starts))).join(''),
   '/class': (me, id) => block(safe(classes[id].title), when.format(classes[id].starts) + (listed(me).includes(classes[id]) ? '<p>You are booked.</p>' : choice(me, classes[id]))),
   '/bookings': me => '<h1>My bookings</h1>' + listed(me).map(c => block(safe(c.title), `<a href="/sure/${c.id}">Cancel booking</a>`)).join(''),
-  '/sure': (me, id) => `<h1>${safe(classes[id].title)}</h1><p>Are you sure?</p>${button(`/cancel/${id}`, 'Cancel booking', '<label><input type="checkbox" name="sure" required> I know</label>')}<a href="/bookings">Keep booking</a>`,
+  '/sure': (me, id) => `<h1>${safe(classes[id].title)}</h1><p>Are you sure?</p>${button(`/cancel/${id}`, 'Cancel anyway', '<label><input type="checkbox" name="sure" required> I know</label>')}<a href="/bookings">Keep booking</a>`,
   '/owner': () => '<h1>Studio</h1><a href="/owner/new">Add a class</a> <a href="/owner/members">Members</a>'
     + coming().map(c => block(safe(c.title), `<a href="/owner/class/${c.id}">${c.booked.length} of ${c.places} booked</a>`)).join(''),
   '/owner/new': () => button('/owner/add', 'Save', box('Class name', 'title') + box('Date', 'day', 'type="date"') + box('Starts at', 'time', 'type="time"')
